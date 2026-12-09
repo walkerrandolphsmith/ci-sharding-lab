@@ -540,6 +540,10 @@ nx.json, project.json files           Nx workspace
   per job. The current workflow measures setup itself inside every shard;
   its first GitHub runs will record setup in the history and show it in the
   `record` job summary.
+  Their boot is the whole test command's wall time minus JUnit time, so it
+  includes Nx startup once per project, whereas the current workflow
+  measures boot inside each project's `scripts/test.sh`. The hosted what-if
+  therefore slightly overstates per-project setup, mostly for web.
 - **Every shard installs Node and runs `npm ci`.** Nx needs them to run any
   target, so a shard that only runs Go or Rails files still pays for them.
   Ruby and Go are installed only on shards whose plan includes rails or Go

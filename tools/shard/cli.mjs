@@ -24,7 +24,6 @@
 //
 // Commands
 //   wait                         wait until the API answers /healthz
-//   projects                     print the projects that have a test:unit target
 //   list <project>               print the project's test files (its list-tests target)
 //   plan                         ask the API for one plan per strategy and write them to --plan-dir
 //   matrix                       print a GitHub Actions matrix for the plans in --plan-dir
@@ -36,12 +35,12 @@
 //   ingest                       send every shard's JUnit (or one --file) to the API
 //   report                       compare strategies per shard (text, markdown, json)
 //   simulate                     estimate the longest shard for several shard counts
+//   compare                      plan, run all three strategies, ingest and report (local)
+//   history export|import        save or restore the API's history as a JSON file
 //
 // plan and simulate take --setup, inline JSON or a JSON file such as
 // '{"rails":0}', to replace the setup history of the projects it names:
 // "what if setup cost this much".
-//   compare                      plan, run both strategies, ingest and report (local)
-//   history export|import        save or restore the API's history as a JSON file
 //
 // Environment: TIMING_API_URL (default http://localhost:8080)
 
@@ -267,7 +266,6 @@ function cmdMatrix(opts) {
         shard: s.index,
         label: `${s.index + 1}/${plan.shards.length}`,
         files: s.file_count,
-        projects: projects.join(","),
         // Toolchains the shard needs beyond Node. A project with no files on
         // the shard no-ops before it touches its toolchain.
         ruby: projects.includes("rails"),
@@ -665,9 +663,6 @@ const [command, ...rest] = positionals;
 switch (command) {
   case "wait":
     await cmdWait(opts);
-    break;
-  case "projects":
-    console.log(projectsWithTarget().join("\n"));
     break;
   case "list":
     console.log(listTests(rest[0] ?? fail("usage: list <project>")).join("\n"));

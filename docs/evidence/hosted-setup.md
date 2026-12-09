@@ -25,6 +25,11 @@ For each shard job of the run:
   sum of its JUnit test case times, both from the run's `shard-results-*`
   artifacts. It is the time to start Nx and the test runner, load the app
   and, for Go, compile the test binaries.
+  This differs from the current workflow, which measures boot inside each
+  project's `scripts/test.sh` and so leaves out Nx startup (paid once per
+  shard, not once per project). The what-if built on these numbers therefore
+  slightly overstates each project's setup, mostly for web, whose boot is
+  largely Nx startup.
 - **setup** = toolchain + boot.
 
 The project's setup is the median over its jobs. The shared part (job setup,
