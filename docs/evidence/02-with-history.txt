@@ -1,63 +1,82 @@
 $ make compare   # second run: planned from run 1
 timing API ready at http://localhost:8080
-== plan both strategies from the same history ==
-web naive  3 shards  estimated: 7.3s | 0.5s | 15.1s  longest 15.1s
-web timing 3 shards  estimated: 9.0s | 7.0s | 6.8s  longest 9.0s
-rails naive  3 shards  estimated: 19.0s | 0.0s | 1.0s  longest 19.0s
-rails timing 3 shards  estimated: 8.0s | 6.0s | 6.0s  longest 8.0s
-timing-api naive  2 shards  estimated: 4.0s | 0.0s  longest 4.0s
-timing-api timing 2 shards  estimated: 4.0s | 0.0s  longest 4.0s
+== plan every strategy from the same history ==
+28 test files in rails, timing-api, web, 4 shards per strategy
+naive  estimated longest shard 19.5s
+  shard 1/4:  19.5s incl. 0.4s setup  rails 7
+  shard 2/4:   5.9s incl. 0.9s setup  rails 5, timing-api 2
+  shard 3/4:   8.2s incl. 0.8s setup  timing-api 2, web 5
+  shard 4/4:  15.9s incl. 0.3s setup  web 7
+timing estimated longest shard 12.9s
+  shard 1/4:  12.2s incl. 1.3s setup  rails 9, timing-api 3, web 10
+  shard 2/4:  12.9s incl. 0.9s setup  rails 1, timing-api 1
+  shard 3/4:  12.8s incl. 0.8s setup  rails 1, web 1
+  shard 4/4:  12.8s incl. 0.8s setup  rails 1, web 1
+setup  estimated longest shard 12.9s  (setup rails 0.4s, timing-api 0.5s, web 0.3s)
+  shard 1/4:  11.7s incl. 0.8s setup  rails 9, web 10
+  shard 2/4:  12.9s incl. 0.9s setup  rails 1, timing-api 4
+  shard 3/4:  12.8s incl. 0.8s setup  rails 1, web 1
+  shard 4/4:  12.8s incl. 0.8s setup  rails 1, web 1
 
 == run naive shards ==
-running every naive shard in parallel (rails x3, timing-api x2, web x3)
-  rails      naive shard 2/3:  4 files  tests   0.0s  wall   1.0s
-  timing-api naive shard 2/2:  2 files  tests   0.0s  wall   1.0s
-  web        naive shard 2/3:  4 files  tests   0.5s  wall   1.2s
-  rails      naive shard 3/3:  4 files  tests   1.0s  wall   2.0s
-  timing-api naive shard 1/2:  2 files  tests   4.0s  wall   5.0s
-  web        naive shard 1/3:  4 files  tests   7.3s  wall   8.1s
-  web        naive shard 3/3:  4 files  tests  15.0s  wall  15.8s
-  rails      naive shard 1/3:  4 files  tests  19.0s  wall  20.0s
+running all 4 naive shards in parallel, each one nx run-many -t test:unit
+  naive shard 2/4:  7 files  tests   5.0s  setup  1.2s  wall   6.6s  rails 5, timing-api 2
+  naive shard 3/4:  7 files  tests   7.3s  setup  1.1s  wall   8.8s  timing-api 2, web 5
+  naive shard 4/4:  7 files  tests  15.6s  setup  0.6s  wall  16.5s  web 7
+  naive shard 1/4:  7 files  tests  19.1s  setup  0.6s  wall  20.0s  rails 7
   all naive shards finished in 20.0s
 
 == run timing shards ==
-running every timing shard in parallel (rails x3, timing-api x2, web x3)
-  timing-api timing shard 2/2:  3 files  tests   0.0s  wall   1.3s
-  timing-api timing shard 1/2:  1 file   tests   4.0s  wall   4.7s
-  rails      timing shard 3/3:  9 files  tests   6.0s  wall   7.0s
-  rails      timing shard 2/3:  2 files  tests   6.0s  wall   7.0s
-  web        timing shard 2/3:  1 file   tests   7.0s  wall   7.6s
-  web        timing shard 3/3: 10 files  tests   6.9s  wall   8.0s
-  rails      timing shard 1/3:  1 file   tests   8.0s  wall   9.0s
-  web        timing shard 1/3:  1 file   tests   9.0s  wall   9.6s
-  all timing shards finished in 9.6s
+running all 4 timing shards in parallel, each one nx run-many -t test:unit
+  timing shard 3/4:  2 files  tests  12.0s  setup  0.7s  wall  13.1s  rails 1, web 1
+  timing shard 4/4:  2 files  tests  12.0s  setup  0.7s  wall  13.1s  rails 1, web 1
+  timing shard 2/4:  2 files  tests  12.0s  setup  0.8s  wall  13.2s  rails 1, timing-api 1
+  timing shard 1/4: 22 files  tests  10.9s  setup  2.0s  wall  13.3s  rails 9, timing-api 3, web 10
+  all timing shards finished in 13.3s
+
+== run setup shards ==
+running all 4 setup shards in parallel, each one nx run-many -t test:unit
+  setup shard 1/4: 19 files  tests  10.9s  setup  1.2s  wall  12.5s  rails 9, web 10
+  setup shard 4/4:  2 files  tests  12.0s  setup  0.7s  wall  13.1s  rails 1, web 1
+  setup shard 3/4:  2 files  tests  12.0s  setup  0.7s  wall  13.1s  rails 1, web 1
+  setup shard 2/4:  5 files  tests  12.0s  setup  1.5s  wall  13.9s  rails 1, timing-api 4
+  all setup shards finished in 13.9s
 
 == record results ==
-recorded rails naive: 12 files from 3 shards (run evidence-2)
-recorded rails timing: 12 files from 3 shards (run evidence-2)
-recorded timing-api naive: 4 files from 2 shards (run evidence-2)
-recorded timing-api timing: 4 files from 2 shards (run evidence-2)
-recorded web naive: 12 files from 3 shards (run evidence-2)
-recorded web timing: 12 files from 3 shards (run evidence-2)
+recorded rails naive: 12 files from 2 shards, setup 0.6s 0.6s (run evidence-2)
+recorded rails setup: 12 files from 4 shards, setup 0.5s 0.5s 0.5s 0.5s (run evidence-2)
+recorded rails timing: 12 files from 4 shards, setup 0.5s 0.5s 0.4s 0.4s (run evidence-2)
+recorded timing-api naive: 4 files from 2 shards, setup 0.6s 0.6s (run evidence-2)
+recorded timing-api setup: 4 files from 1 shards, setup 1.0s (run evidence-2)
+recorded timing-api timing: 4 files from 2 shards, setup 0.8s 0.3s (run evidence-2)
+recorded web naive: 12 files from 2 shards, setup 0.5s 0.6s (run evidence-2)
+recorded web setup: 12 files from 3 shards, setup 0.7s 0.3s 0.2s (run evidence-2)
+recorded web timing: 12 files from 3 shards, setup 0.8s 0.3s 0.3s (run evidence-2)
 
 == report ==
-rails (3 shards)
-  shard  naive : files   tests    wall   timing: files   tests    wall   
-      1              4   19.0s   20.0s               1    8.0s    9.0s   
-      2              4    0.0s    1.0s               2    6.0s    7.0s   
-      3              4    1.0s    2.0s               9    6.0s    7.0s   
-    max                  19.0s   20.0s                    8.0s    9.0s   
+rails, timing-api, web in 4 shards per strategy
 
-timing-api (2 shards)
-  shard  naive : files   tests    wall   timing: files   tests    wall   
-      1              2    4.0s    5.0s               1    4.0s    4.7s   
-      2              2    0.0s    1.0s               3    0.0s    1.3s   
-    max                   4.0s    5.0s                    4.0s    4.7s   
+naive
+  shard  files    tests    setup     wall  projects
+      1      7    19.1s     0.6s    20.0s  rails 7
+      2      7     5.0s     1.2s     6.6s  rails 5, timing-api 2
+      3      7     7.3s     1.1s     8.8s  timing-api 2, web 5
+      4      7    15.6s     0.6s    16.5s  web 7
+    max           19.1s             20.0s
 
-web (3 shards)
-  shard  naive : files   tests    wall   timing: files   tests    wall   
-      1              4    7.3s    8.1s               1    9.0s    9.6s   
-      2              4    0.5s    1.2s               1    7.0s    7.6s   
-      3              4   15.0s   15.8s              10    6.9s    8.0s   
-    max                  15.0s   15.8s                    9.0s    9.6s   
+timing
+  shard  files    tests    setup     wall  projects
+      1     22    10.9s     2.0s    13.3s  rails 9, timing-api 3, web 10
+      2      2    12.0s     0.8s    13.2s  rails 1, timing-api 1
+      3      2    12.0s     0.7s    13.1s  rails 1, web 1
+      4      2    12.0s     0.7s    13.1s  rails 1, web 1
+    max           12.0s             13.3s
+
+setup
+  shard  files    tests    setup     wall  projects
+      1     19    10.9s     1.2s    12.5s  rails 9, web 10
+      2      5    12.0s     1.5s    13.9s  rails 1, timing-api 4
+      3      2    12.0s     0.7s    13.1s  rails 1, web 1
+      4      2    12.0s     0.7s    13.1s  rails 1, web 1
+    max           12.0s             13.9s
 

@@ -2,10 +2,13 @@
 # Regenerates the README evidence from a fresh run of the lab.
 #
 # This RESETS the local stack (the history is deleted), then:
-#   1. runs both strategies with no history (cold start)
-#   2. runs both strategies again, now planned from history (warm)
+#   1. runs all three strategies with no history (cold start)
+#   2. runs them again, now planned from history (warm). Setup here is the
+#      laptop's: every toolchain installed, caches warm.
 #   3. estimates the longest shard for 2 to 6 shards
-#   4. replays losing and restoring the history
+#   4. plans with the setup measured on GitHub hosted runners, and with
+#      near-zero setup (a self-hosted pool with a prebuilt image)
+#   5. replays losing and restoring the history
 #
 # Each step's terminal output is saved under docs/evidence/ as text and
 # rendered to docs/images/ with freeze (brew install charmbracelet/tap/freeze).
@@ -86,10 +89,14 @@ rm -rf dist/shard-plan dist/shard-results
 capture 02-with-history "make compare   # second run: planned from run 1" "${CLI[@]}" compare --run-key evidence-2
 report 02-with-history "Run 2: planned from history"
 
-capture 03-simulate "make simulate" "${CLI[@]}" simulate --projects web,rails --json "$RAW/simulate.json"
+capture 03-simulate "make simulate" "${CLI[@]}" simulate --json "$RAW/simulate.json"
 sanitize <"$RAW/simulate.json" >"$EVIDENCE/03-simulate.json"
 
-capture 04-history-demo "make history-demo" bash tools/evidence/history-demo.sh
+export SIMULATE_JSON="$RAW/setup-what-if.json"
+capture 04-setup-what-if "make setup-what-if" bash tools/evidence/setup-what-if.sh
+sanitize <"$RAW/setup-what-if.json" >"$EVIDENCE/04-setup-what-if.json"
+
+capture 05-history-demo "make history-demo" bash tools/evidence/history-demo.sh
 
 node tools/evidence/chart.mjs "$EVIDENCE/01-cold-start.json" "$IMAGES/01-cold-start-shards.svg" "Run 1, no history: wall time per shard"
 node tools/evidence/chart.mjs "$EVIDENCE/02-with-history.json" "$IMAGES/02-with-history-shards.svg" "Run 2, planned from history: wall time per shard"

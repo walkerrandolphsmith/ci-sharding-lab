@@ -6,7 +6,7 @@
     "sharedGlobals": ["{workspaceRoot}/nx.json", "{workspaceRoot}/package-lock.json", "{workspaceRoot}/.nvmrc"]
   },
   "targetDefaults": {
-    "test": {
+    "test:unit": {
       "cache": false,
       "inputs": ["default", "sharedGlobals"]
     },

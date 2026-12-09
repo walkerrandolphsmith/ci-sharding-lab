@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -28,9 +29,8 @@ func (m *Memory) find(project, runKey string) *Run {
 	return nil
 }
 
-func (m *Memory) RecordTimings(_ context.Context, project, runKey, strategy string, timings []Timing) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+// run returns the run, creating it on first use. Callers hold m.mu.
+func (m *Memory) run(project, runKey, strategy string) *Run {
 	run := m.find(project, runKey)
 	if run == nil {
 		// Strictly increasing timestamps keep "most recent" well defined.
@@ -41,6 +41,13 @@ func (m *Memory) RecordTimings(_ context.Context, project, runKey, strategy stri
 		run = &Run{Project: project, RunKey: runKey, Strategy: strategy, CreatedAt: created}
 		m.runs = append(m.runs, run)
 	}
+	return run
+}
+
+func (m *Memory) RecordTimings(_ context.Context, project, runKey, strategy string, timings []Timing) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	run := m.run(project, runKey, strategy)
 	for _, t := range timings {
 		i := slices.IndexFunc(run.Timings, func(x Timing) bool { return x.File == t.File })
 		if i >= 0 {
@@ -50,6 +57,46 @@ func (m *Memory) RecordTimings(_ context.Context, project, runKey, strategy stri
 		}
 	}
 	return nil
+}
+
+func (m *Memory) RecordSetups(_ context.Context, project, runKey, strategy string, setups []Setup) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	run := m.run(project, runKey, strategy)
+	for _, s := range setups {
+		i := slices.IndexFunc(run.Setups, func(x Setup) bool { return x.Shard == s.Shard })
+		if i >= 0 {
+			run.Setups[i] = s
+		} else {
+			run.Setups = append(run.Setups, s)
+		}
+	}
+	return nil
+}
+
+func (m *Memory) SetupStat(_ context.Context, project string, window int) (SetupStat, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var samples []float64
+	// Newest run first; within a run, in shard order.
+	for i := len(m.runs) - 1; i >= 0 && len(samples) < window; i-- {
+		r := m.runs[i]
+		if r.Project != project {
+			continue
+		}
+		setups := slices.Clone(r.Setups)
+		slices.SortFunc(setups, func(a, b Setup) int { return strings.Compare(a.Shard, b.Shard) })
+		for _, s := range setups {
+			if len(samples) < window {
+				samples = append(samples, s.Seconds)
+			}
+		}
+	}
+	stat := SetupStat{Project: project, Samples: len(samples)}
+	if len(samples) > 0 {
+		stat.Seconds = medianOf(samples)
+	}
+	return stat, nil
 }
 
 func (m *Memory) FileStats(_ context.Context, project string, window int) ([]FileStat, error) {
@@ -89,6 +136,7 @@ func (m *Memory) Export(_ context.Context, runsPerProject int) (History, error) 
 		kept[r.Project]++
 		cp := *r
 		cp.Timings = slices.Clone(r.Timings)
+		cp.Setups = slices.Clone(r.Setups)
 		out = append(out, cp)
 	}
 	slices.Reverse(out)
@@ -101,6 +149,9 @@ func (m *Memory) Export(_ context.Context, runsPerProject int) (History, error) 
 func (m *Memory) Import(ctx context.Context, h History) error {
 	for _, r := range h.Runs {
 		if err := m.RecordTimings(ctx, r.Project, r.RunKey, r.Strategy, r.Timings); err != nil {
+			return err
+		}
+		if err := m.RecordSetups(ctx, r.Project, r.RunKey, r.Strategy, r.Setups); err != nil {
 			return err
 		}
 		m.mu.Lock()

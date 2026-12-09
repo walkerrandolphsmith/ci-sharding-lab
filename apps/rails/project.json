@@ -5,7 +5,7 @@
   "sourceRoot": "apps/rails/app",
   "tags": ["lang:ruby"],
   "targets": {
-    "test": {
+    "test:unit": {
       "executor": "nx:run-commands",
       "options": {
         "command": "bash scripts/test.sh",

@@ -1,0 +1,1036 @@
+{
+  "setup": {
+    "rails": 6.06,
+    "timing-api": 17.84,
+    "web": 1.39
+  },
+  "rows": [
+    {
+      "shards": 2,
+      "naive": 47.949,
+      "naive_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/junit"
+            ]
+          },
+          "estimated_seconds": 47.949,
+          "setup_seconds": 23.9
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 42.105,
+          "setup_seconds": 19.23
+        }
+      ],
+      "timing": 49.322,
+      "timing_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/report_export_spec.rb"
+            ],
+            "timing-api": [
+              "internal/junit"
+            ],
+            "web": [
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 49.322,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 48.183,
+          "setup_seconds": 25.29
+        }
+      ],
+      "setup": 36.82,
+      "setup_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "web": [
+              "src/lib/dates.test.ts",
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 36.82,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 36.785,
+          "setup_seconds": 19.23
+        }
+      ]
+    },
+    {
+      "shards": 3,
+      "naive": 37.316,
+      "naive_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb"
+            ]
+          },
+          "estimated_seconds": 25.099,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts"
+            ]
+          },
+          "estimated_seconds": 37.316,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 17.25,
+          "setup_seconds": 1.39
+        }
+      ],
+      "timing": 42.305,
+      "timing_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 40.176,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/services/rate_limiter_spec.rb"
+            ],
+            "web": [
+              "src/lib/search-index.test.ts"
+            ]
+          },
+          "estimated_seconds": 22.474,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/report_export_spec.rb"
+            ],
+            "timing-api": [
+              "internal/junit"
+            ],
+            "web": [
+              "src/lib/checkout-flow.test.ts"
+            ]
+          },
+          "estimated_seconds": 42.305,
+          "setup_seconds": 25.29
+        }
+      ],
+      "setup": 26.109,
+      "setup_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ]
+          },
+          "estimated_seconds": 26.109,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 24.265,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ]
+          },
+          "estimated_seconds": 21.84,
+          "setup_seconds": 17.84
+        }
+      ]
+    },
+    {
+      "shards": 4,
+      "naive": 28.911,
+      "naive_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb"
+            ]
+          },
+          "estimated_seconds": 25.099,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/junit"
+            ]
+          },
+          "estimated_seconds": 28.911,
+          "setup_seconds": 23.9
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts"
+            ]
+          },
+          "estimated_seconds": 26.553,
+          "setup_seconds": 19.23
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 16.943,
+          "setup_seconds": 1.39
+        }
+      ],
+      "timing": 36.177,
+      "timing_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 36.177,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb"
+            ],
+            "timing-api": [
+              "internal/junit"
+            ]
+          },
+          "estimated_seconds": 35.908,
+          "setup_seconds": 23.9
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb"
+            ],
+            "web": [
+              "src/lib/checkout-flow.test.ts"
+            ]
+          },
+          "estimated_seconds": 19.465,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/report_export_spec.rb"
+            ],
+            "web": [
+              "src/lib/search-index.test.ts"
+            ]
+          },
+          "estimated_seconds": 19.465,
+          "setup_seconds": 7.45
+        }
+      ],
+      "setup": 21.84,
+      "setup_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ]
+          },
+          "estimated_seconds": 21.1,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ]
+          },
+          "estimated_seconds": 21.84,
+          "setup_seconds": 17.84
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 21.818,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/search-index.test.ts"
+            ]
+          },
+          "estimated_seconds": 14.906,
+          "setup_seconds": 1.39
+        }
+      ]
+    },
+    {
+      "shards": 5,
+      "naive": 30.237,
+      "naive_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb"
+            ]
+          },
+          "estimated_seconds": 25.098,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ]
+          },
+          "estimated_seconds": 7.071,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts"
+            ]
+          },
+          "estimated_seconds": 30.237,
+          "setup_seconds": 19.23
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts"
+            ]
+          },
+          "estimated_seconds": 2.21,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/pagination.test.ts",
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 16.438,
+          "setup_seconds": 1.39
+        }
+      ],
+      "timing": 33.909,
+      "timing_shards": [
+        {
+          "files": {
+            "web": [
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 10.404,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb"
+            ],
+            "web": [
+              "src/lib/markdown.test.ts"
+            ]
+          },
+          "estimated_seconds": 15.962,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 33.665,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/report_export_spec.rb"
+            ],
+            "timing-api": [
+              "internal/junit"
+            ]
+          },
+          "estimated_seconds": 33.909,
+          "setup_seconds": 23.9
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb"
+            ],
+            "web": [
+              "src/lib/search-index.test.ts"
+            ]
+          },
+          "estimated_seconds": 18.465,
+          "setup_seconds": 7.45
+        }
+      ],
+      "setup": 21.84,
+      "setup_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ]
+          },
+          "estimated_seconds": 18.101,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 15.251,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ]
+          },
+          "estimated_seconds": 21.84,
+          "setup_seconds": 17.84
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb"
+            ]
+          },
+          "estimated_seconds": 14.068,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 10.404,
+          "setup_seconds": 1.39
+        }
+      ]
+    },
+    {
+      "shards": 6,
+      "naive": 28.91,
+      "naive_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/inventory_sync_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb"
+            ]
+          },
+          "estimated_seconds": 25.098,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb"
+            ]
+          },
+          "estimated_seconds": 6.061,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan"
+            ]
+          },
+          "estimated_seconds": 28.91,
+          "setup_seconds": 23.9
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts"
+            ]
+          },
+          "estimated_seconds": 26.552,
+          "setup_seconds": 19.23
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts"
+            ]
+          },
+          "estimated_seconds": 1.896,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/pdf-export.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 16.437,
+          "setup_seconds": 1.39
+        }
+      ],
+      "timing": 32.909,
+      "timing_shards": [
+        {
+          "files": {
+            "web": [
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 10.404,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb"
+            ]
+          },
+          "estimated_seconds": 14.068,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/checkout-flow.test.ts"
+            ]
+          },
+          "estimated_seconds": 8.396,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ],
+            "timing-api": [
+              "internal/api",
+              "internal/plan",
+              "internal/store"
+            ],
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 32.162,
+          "setup_seconds": 25.29
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/services/rate_limiter_spec.rb"
+            ],
+            "web": [
+              "src/lib/search-index.test.ts"
+            ]
+          },
+          "estimated_seconds": 14.466,
+          "setup_seconds": 7.45
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb"
+            ],
+            "timing-api": [
+              "internal/junit"
+            ]
+          },
+          "estimated_seconds": 32.909,
+          "setup_seconds": 23.9
+        }
+      ],
+      "setup": 21.84,
+      "setup_shards": [
+        {
+          "files": {
+            "rails": [
+              "spec/integration/csv_import_spec.rb",
+              "spec/integration/report_export_spec.rb",
+              "spec/requests/health_spec.rb",
+              "spec/services/address_normalizer_spec.rb",
+              "spec/services/discount_rules_spec.rb",
+              "spec/services/email_validator_spec.rb",
+              "spec/services/invoice_calculator_spec.rb",
+              "spec/services/order_state_machine_spec.rb",
+              "spec/services/password_policy_spec.rb",
+              "spec/services/rate_limiter_spec.rb",
+              "spec/services/shipping_quote_spec.rb"
+            ]
+          },
+          "estimated_seconds": 18.101,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/cart.test.ts",
+              "src/lib/checkout-flow.test.ts",
+              "src/lib/currency.test.ts",
+              "src/lib/dates.test.ts",
+              "src/lib/duration.test.ts",
+              "src/lib/feature-flags.test.ts",
+              "src/lib/markdown.test.ts",
+              "src/lib/pagination.test.ts",
+              "src/lib/retry.test.ts",
+              "src/lib/search-index.test.ts",
+              "src/lib/slugify.test.ts"
+            ]
+          },
+          "estimated_seconds": 15.251,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {
+            "timing-api": [
+              "internal/api",
+              "internal/junit",
+              "internal/plan",
+              "internal/store"
+            ]
+          },
+          "estimated_seconds": 21.84,
+          "setup_seconds": 17.84
+        },
+        {
+          "files": {
+            "rails": [
+              "spec/integration/inventory_sync_spec.rb"
+            ]
+          },
+          "estimated_seconds": 14.068,
+          "setup_seconds": 6.06
+        },
+        {
+          "files": {
+            "web": [
+              "src/lib/pdf-export.test.ts"
+            ]
+          },
+          "estimated_seconds": 10.404,
+          "setup_seconds": 1.39
+        },
+        {
+          "files": {},
+          "estimated_seconds": 0,
+          "setup_seconds": 0
+        }
+      ]
+    }
+  ]
+}

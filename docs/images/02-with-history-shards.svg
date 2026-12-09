@@ -1,109 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="524" viewBox="0 0 860 524" role="img" aria-label="Run 2, planned from history: wall time per shard">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="366" viewBox="0 0 980 366" role="img" aria-label="Run 2, planned from history: wall time per shard">
 <style>
   text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
   .title { font-size: 16px; font-weight: 600; fill: #191919; }
-  .h { font-size: 14px; font-weight: 600; fill: #191919; }
+  .h { font-size: 13px; font-weight: 600; fill: #191919; }
   .t { font-size: 12px; fill: #191919; }
   .tb { font-size: 12px; font-weight: 600; fill: #191919; }
-  .m { font-size: 11px; fill: #666666; }
+  .m { font-size: 11px; font-weight: 400; fill: #666666; }
 </style>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="16" y="26" class="title">Run 2, planned from history: wall time per shard</text>
 <rect x="150" y="44" width="12" height="12" rx="3" fill="#257de0"/>
 <text x="168" y="54" class="t">naive (by file count)</text>
-<rect x="343" y="44" width="12" height="12" rx="3" fill="#f47230"/>
-<text x="361" y="54" class="t">timing-based (bin packing)</text>
-<text x="16" y="80" class="h">rails</text>
-<line x1="150" x2="150" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="150" y="214" class="m" text-anchor="middle">0s</text>
-<line x1="274" x2="274" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="274" y="214" class="m" text-anchor="middle">5s</text>
-<line x1="398" x2="398" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="398" y="214" class="m" text-anchor="middle">10s</text>
-<line x1="522" x2="522" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="522" y="214" class="m" text-anchor="middle">15s</text>
-<line x1="646" x2="646" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="646" y="214" class="m" text-anchor="middle">20s</text>
-<line x1="770" x2="770" y1="88" y2="200" stroke="#e6e6e6" stroke-width="1"/>
-<text x="770" y="214" class="m" text-anchor="middle">25s</text>
-<text x="16" y="103" class="t">naive</text>
-<text x="142" y="103" class="m" text-anchor="end">shard 1</text>
-<path d="M150,92 h493.0168 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-493.0168 z" fill="#257de0"><title>rails naive shard 1: 20.0s wall, 4 files</title></path>
-<text x="653.0168" y="103" class="tb">20.0s  longest</text>
-<text x="142" y="119" class="m" text-anchor="end">shard 2</text>
-<path d="M150,108 h20.60159999999999 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-20.60159999999999 z" fill="#257de0"><title>rails naive shard 2: 1.0s wall, 4 files</title></path>
-<text x="180.6016" y="119" class="m">1.0s</text>
-<text x="142" y="135" class="m" text-anchor="end">shard 3</text>
-<path d="M150,124 h45.94720000000001 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-45.94720000000001 z" fill="#257de0"><title>rails naive shard 3: 2.0s wall, 4 files</title></path>
-<text x="205.9472" y="135" class="m">2.0s</text>
-<text x="16" y="161" class="t">timing</text>
-<text x="142" y="161" class="m" text-anchor="end">shard 1</text>
-<path d="M150,150 h219.324 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-219.324 z" fill="#f47230"><title>rails timing shard 1: 9.0s wall, 1 files</title></path>
-<text x="379.324" y="161" class="tb">9.0s  longest</text>
-<text x="142" y="177" class="m" text-anchor="end">shard 2</text>
-<path d="M150,166 h169.87279999999998 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-169.87279999999998 z" fill="#f47230"><title>rails timing shard 2: 7.0s wall, 2 files</title></path>
-<text x="329.8728" y="177" class="m">7.0s</text>
-<text x="142" y="193" class="m" text-anchor="end">shard 3</text>
-<path d="M150,182 h169.724 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-169.724 z" fill="#f47230"><title>rails timing shard 3: 7.0s wall, 9 files</title></path>
-<text x="329.724" y="193" class="m">7.0s</text>
-<text x="16" y="244" class="h">timing-api</text>
-<line x1="150" x2="150" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="150" y="346" class="m" text-anchor="middle">0s</text>
-<line x1="274" x2="274" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="274" y="346" class="m" text-anchor="middle">5s</text>
-<line x1="398" x2="398" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="398" y="346" class="m" text-anchor="middle">10s</text>
-<line x1="522" x2="522" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="522" y="346" class="m" text-anchor="middle">15s</text>
-<line x1="646" x2="646" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="646" y="346" class="m" text-anchor="middle">20s</text>
-<line x1="770" x2="770" y1="252" y2="332" stroke="#e6e6e6" stroke-width="1"/>
-<text x="770" y="346" class="m" text-anchor="middle">25s</text>
-<text x="16" y="267" class="t">naive</text>
-<text x="142" y="267" class="m" text-anchor="end">shard 1</text>
-<path d="M150,256 h120.7192 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-120.7192 z" fill="#257de0"><title>timing-api naive shard 1: 5.0s wall, 2 files</title></path>
-<text x="280.7192" y="267" class="tb">5.0s  longest</text>
-<text x="142" y="283" class="m" text-anchor="end">shard 2</text>
-<path d="M150,272 h20.80000000000001 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-20.80000000000001 z" fill="#257de0"><title>timing-api naive shard 2: 1.0s wall, 2 files</title></path>
-<text x="180.8" y="283" class="m">1.0s</text>
-<text x="16" y="309" class="t">timing</text>
-<text x="142" y="309" class="m" text-anchor="end">shard 1</text>
-<path d="M150,298 h112.53519999999997 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-112.53519999999997 z" fill="#f47230"><title>timing-api timing shard 1: 4.7s wall, 1 files</title></path>
-<text x="272.5352" y="309" class="tb">4.7s  longest</text>
-<text x="142" y="325" class="m" text-anchor="end">shard 2</text>
-<path d="M150,314 h27 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-27 z" fill="#f47230"><title>timing-api timing shard 2: 1.3s wall, 3 files</title></path>
-<text x="187" y="325" class="m">1.3s</text>
-<text x="16" y="376" class="h">web</text>
-<line x1="150" x2="150" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="150" y="510" class="m" text-anchor="middle">0s</text>
-<line x1="274" x2="274" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="274" y="510" class="m" text-anchor="middle">5s</text>
-<line x1="398" x2="398" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="398" y="510" class="m" text-anchor="middle">10s</text>
-<line x1="522" x2="522" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="522" y="510" class="m" text-anchor="middle">15s</text>
-<line x1="646" x2="646" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="646" y="510" class="m" text-anchor="middle">20s</text>
-<line x1="770" x2="770" y1="384" y2="496" stroke="#e6e6e6" stroke-width="1"/>
-<text x="770" y="510" class="m" text-anchor="middle">25s</text>
-<text x="16" y="399" class="t">naive</text>
-<text x="142" y="399" class="m" text-anchor="end">shard 1</text>
-<path d="M150,388 h196.11120000000005 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-196.11120000000005 z" fill="#257de0"><title>web naive shard 1: 8.1s wall, 4 files</title></path>
-<text x="356.11120000000005" y="399" class="m">8.1s</text>
-<text x="142" y="415" class="m" text-anchor="end">shard 2</text>
-<path d="M150,404 h26.75200000000001 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-26.75200000000001 z" fill="#257de0"><title>web naive shard 2: 1.2s wall, 4 files</title></path>
-<text x="186.752" y="415" class="m">1.2s</text>
-<text x="142" y="431" class="m" text-anchor="end">shard 3</text>
-<path d="M150,420 h387.74080000000004 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-387.74080000000004 z" fill="#257de0"><title>web naive shard 3: 15.8s wall, 4 files</title></path>
-<text x="547.7408" y="431" class="tb">15.8s  longest</text>
-<text x="16" y="457" class="t">timing</text>
-<text x="142" y="457" class="m" text-anchor="end">shard 1</text>
-<path d="M150,446 h233.65840000000003 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-233.65840000000003 z" fill="#f47230"><title>web timing shard 1: 9.6s wall, 1 files</title></path>
-<text x="393.65840000000003" y="457" class="tb">9.6s  longest</text>
-<text x="142" y="473" class="m" text-anchor="end">shard 2</text>
-<path d="M150,462 h183.66160000000002 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-183.66160000000002 z" fill="#f47230"><title>web timing shard 2: 7.6s wall, 1 files</title></path>
-<text x="343.6616" y="473" class="m">7.6s</text>
-<text x="142" y="489" class="m" text-anchor="end">shard 3</text>
-<path d="M150,478 h193.25919999999996 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-193.25919999999996 z" fill="#f47230"><title>web timing shard 3: 8.0s wall, 10 files</title></path>
-<text x="353.25919999999996" y="489" class="m">8.0s</text>
+<rect x="334.6" y="44" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="352.6" y="54" class="t">timing-based (bin packing)</text>
+<rect x="552.2" y="44" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="570.2" y="54" class="t">setup-aware (setup + tests)</text>
+<line x1="150" x2="150" y1="80" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="150" y="352" class="m" text-anchor="middle">0s</text>
+<line x1="275" x2="275" y1="80" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="275" y="352" class="m" text-anchor="middle">5s</text>
+<line x1="400" x2="400" y1="80" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="400" y="352" class="m" text-anchor="middle">10s</text>
+<line x1="525" x2="525" y1="80" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="525" y="352" class="m" text-anchor="middle">15s</text>
+<line x1="650" x2="650" y1="80" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="650" y="352" class="m" text-anchor="middle">20s</text>
+<text x="16" y="96" class="h">naive</text>
+<text x="142" y="96" class="m" text-anchor="end">shard 1</text>
+<path d="M150,84 h495.92499999999995 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-495.92499999999995 z" fill="#257de0"><title>naive shard 1: 20.0s wall, 0.6s setup; rails 7</title></path>
+<text x="655.925" y="96" class="tb">20.0s longest<tspan class="m" dx="8">rails 7</tspan></text>
+<text x="142" y="114" class="m" text-anchor="end">shard 2</text>
+<path d="M150,102 h160.77499999999998 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-160.77499999999998 z" fill="#257de0"><title>naive shard 2: 6.6s wall, 1.2s setup; rails 5, timing-api 2</title></path>
+<text x="320.775" y="114" class="m">6.6s<tspan class="m" dx="8">rails 5, timing-api 2</tspan></text>
+<text x="142" y="132" class="m" text-anchor="end">shard 3</text>
+<path d="M150,120 h216.45 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-216.45 z" fill="#257de0"><title>naive shard 3: 8.8s wall, 1.1s setup; timing-api 2, web 5</title></path>
+<text x="376.45" y="132" class="m">8.8s<tspan class="m" dx="8">timing-api 2, web 5</tspan></text>
+<text x="142" y="150" class="m" text-anchor="end">shard 4</text>
+<path d="M150,138 h409 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-409 z" fill="#257de0"><title>naive shard 4: 16.5s wall, 0.6s setup; web 7</title></path>
+<text x="569" y="150" class="m">16.5s<tspan class="m" dx="8">web 7</tspan></text>
+<text x="16" y="184" class="h">timing</text>
+<text x="142" y="184" class="m" text-anchor="end">shard 1</text>
+<path d="M150,172 h329.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-329.5 z" fill="#f47230"><title>timing shard 1: 13.3s wall, 2.0s setup; rails 9, timing-api 3, web 10</title></path>
+<text x="489.5" y="184" class="tb">13.3s longest<tspan class="m" dx="8">rails 9, timing-api 3, web 10</tspan></text>
+<text x="142" y="202" class="m" text-anchor="end">shard 2</text>
+<path d="M150,190 h326.775 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-326.775 z" fill="#f47230"><title>timing shard 2: 13.2s wall, 0.8s setup; rails 1, timing-api 1</title></path>
+<text x="486.775" y="202" class="m">13.2s<tspan class="m" dx="8">rails 1, timing-api 1</tspan></text>
+<text x="142" y="220" class="m" text-anchor="end">shard 3</text>
+<path d="M150,208 h323.77500000000003 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-323.77500000000003 z" fill="#f47230"><title>timing shard 3: 13.1s wall, 0.7s setup; rails 1, web 1</title></path>
+<text x="483.77500000000003" y="220" class="m">13.1s<tspan class="m" dx="8">rails 1, web 1</tspan></text>
+<text x="142" y="238" class="m" text-anchor="end">shard 4</text>
+<path d="M150,226 h323.77500000000003 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-323.77500000000003 z" fill="#f47230"><title>timing shard 4: 13.1s wall, 0.7s setup; rails 1, web 1</title></path>
+<text x="483.77500000000003" y="238" class="m">13.1s<tspan class="m" dx="8">rails 1, web 1</tspan></text>
+<text x="16" y="272" class="h">setup</text>
+<text x="142" y="272" class="m" text-anchor="end">shard 1</text>
+<path d="M150,260 h309.25 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-309.25 z" fill="#00b894"><title>setup shard 1: 12.5s wall, 1.2s setup; rails 9, web 10</title></path>
+<text x="469.25" y="272" class="m">12.5s<tspan class="m" dx="8">rails 9, web 10</tspan></text>
+<text x="142" y="290" class="m" text-anchor="end">shard 2</text>
+<path d="M150,278 h343.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-343.7 z" fill="#00b894"><title>setup shard 2: 13.9s wall, 1.5s setup; rails 1, timing-api 4</title></path>
+<text x="503.7" y="290" class="tb">13.9s longest<tspan class="m" dx="8">rails 1, timing-api 4</tspan></text>
+<text x="142" y="308" class="m" text-anchor="end">shard 3</text>
+<path d="M150,296 h323.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-323.9 z" fill="#00b894"><title>setup shard 3: 13.1s wall, 0.7s setup; rails 1, web 1</title></path>
+<text x="483.9" y="308" class="m">13.1s<tspan class="m" dx="8">rails 1, web 1</tspan></text>
+<text x="142" y="326" class="m" text-anchor="end">shard 4</text>
+<path d="M150,314 h323.625 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-323.625 z" fill="#00b894"><title>setup shard 4: 13.1s wall, 0.7s setup; rails 1, web 1</title></path>
+<text x="483.625" y="326" class="m">13.1s<tspan class="m" dx="8">rails 1, web 1</tspan></text>
 </svg>

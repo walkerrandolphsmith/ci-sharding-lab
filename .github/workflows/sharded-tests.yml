@@ -1,15 +1,19 @@
-# Runs the unit tests of every affected Nx project, split across shards.
+# Runs the test:unit target of every affected Nx project, split across
+# shards.
 #
 #   plan    computes affected projects, starts the timing API with a Postgres
 #           service container, restores timing history from the Actions cache
-#           and writes a shard plan for each project and strategy.
-#   test    one job per shard. Runs only the files its plan assigned and
-#           uploads JUnit plus its wall time.
-#   record  ingests every shard's JUnit into the API, writes the naive vs
-#           timing comparison to the job summary, and saves the updated
+#           and writes one shard plan per strategy. A plan packs the test
+#           files of all affected projects into the same shards.
+#   test    one job per strategy and shard. Runs `nx affected -t test:unit`;
+#           each project's target reads its own files from the plan and
+#           no-ops when it has none on the shard. Uploads JUnit, wall time
+#           and per-project setup time.
+#   record  ingests every shard's JUnit and setup times into the API, writes
+#           the strategy comparison to the job summary, and saves the updated
 #           history to the cache for the next run.
 #
-# Pull requests run both strategies side by side so every run is a
+# Pull requests run all three strategies side by side so every run is a
 # comparison. A manual run can pick one strategy.
 name: sharded unit tests
 
@@ -22,8 +26,8 @@ on:
       strategies:
         description: Sharding strategies to run
         type: choice
-        options: [both, timing, naive]
-        default: both
+        options: [all, naive, timing, setup]
+        default: all
 
 permissions:
   contents: read
@@ -61,6 +65,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       has_work: ${{ steps.plan.outputs.has_work }}
+      pipeline_changed: ${{ steps.affected.outputs.pipeline_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,13 +100,14 @@ jobs:
             fi
           fi
           if [[ "$EVENT" == "pull_request" && "$pipeline_changed" == "false" ]]; then
-            projects=$(npx nx show projects --affected --base="$BASE_SHA" --head="$HEAD_SHA" --withTarget=test --json)
+            projects=$(npx nx show projects --affected --base="$BASE_SHA" --head="$HEAD_SHA" --withTarget=test:unit --json)
           else
             # main, manual runs and pipeline changes test everything. Runs
             # on main also keep the cached history fresh for pull requests.
-            projects=$(npx nx show projects --withTarget=test --json)
+            projects=$(npx nx show projects --withTarget=test:unit --json)
           fi
           echo "projects=$(jq -c 'sort' <<<"$projects")" >> "$GITHUB_OUTPUT"
+          echo "pipeline_changed=$pipeline_changed" >> "$GITHUB_OUTPUT"
           echo "Projects to test: $projects"
 
       - name: Start the timing API
@@ -123,16 +129,16 @@ jobs:
         id: plan
         env:
           PROJECTS: ${{ steps.affected.outputs.projects }}
-          STRATEGY_INPUT: ${{ inputs.strategies || 'both' }}
+          STRATEGY_INPUT: ${{ inputs.strategies || 'all' }}
         run: |
           if [[ "$(jq 'length' <<<"$PROJECTS")" == "0" ]]; then
-            echo "No affected project has a test target."
+            echo "No affected project has a test:unit target."
             echo "has_work=false" >> "$GITHUB_OUTPUT"
             echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           case "$STRATEGY_INPUT" in
-            both) strategies="naive,timing" ;;
+            all) strategies="naive,timing,setup" ;;
             *) strategies="$STRATEGY_INPUT" ;;
           esac
           node tools/shard/cli.mjs plan --projects "$(jq -r 'join(",")' <<<"$PROJECTS")" --strategies "$strategies"
@@ -153,14 +159,24 @@ jobs:
   test:
     needs: plan
     if: needs.plan.outputs.has_work == 'true'
-    name: ${{ matrix.project }} ${{ matrix.strategy }} ${{ matrix.label }}
+    name: ${{ matrix.strategy }} ${{ matrix.label }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
+      # Each setup step appends "<label> <time>" to SETUP_MARKS. The shard
+      # client turns the gaps into shared setup ("base") and per-project
+      # toolchain time.
+      - name: Start the setup clock
+        run: |
+          echo "SETUP_MARKS=$RUNNER_TEMP/setup-marks" >> "$GITHUB_ENV"
+          echo "start $(date +%s.%N)" > "$RUNNER_TEMP/setup-marks"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected needs the merge base
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -169,40 +185,61 @@ jobs:
 
       - run: npm ci
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        if: matrix.project == 'rails'
-        with:
-          working-directory: apps/rails
-          bundler-cache: true
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: matrix.project == 'timing-api'
-        with:
-          go-version-file: apps/timing-api/go.mod
-          cache-dependency-path: apps/timing-api/go.sum
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: shard-plan
           path: dist/shard-plan
 
-      - name: Run shard
+      - run: echo "base $(date +%s.%N)" >> "$SETUP_MARKS"
+
+      # Only the toolchains this shard's plan needs. A project with no files
+      # on the shard no-ops before it touches its toolchain.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        if: matrix.ruby
+        with:
+          working-directory: apps/rails
+          bundler-cache: true
+
+      - if: matrix.ruby
+        run: echo "rails $(date +%s.%N)" >> "$SETUP_MARKS"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.go
+        with:
+          go-version-file: apps/timing-api/go.mod
+          cache-dependency-path: apps/timing-api/go.sum
+
+      - if: matrix.go
+        run: echo "timing-api $(date +%s.%N)" >> "$SETUP_MARKS"
+
+      - name: nx affected -t test:unit
         env:
-          PROJECT: ${{ matrix.project }}
           STRATEGY: ${{ matrix.strategy }}
           SHARD: ${{ matrix.shard }}
+          EVENT: ${{ github.event_name }}
+          PIPELINE_CHANGED: ${{ needs.plan.outputs.pipeline_changed }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          echo "Files in this shard:"
-          cat "dist/shard-plan/$PROJECT.$STRATEGY.shard-$SHARD.txt"
-          node tools/shard/cli.mjs run-shard --project "$PROJECT" --strategy "$STRATEGY" --shard "$SHARD"
+          echo "Files on this shard:"
+          jq --argjson i "$SHARD" '.shards[$i].files' "dist/shard-plan/$STRATEGY.json"
+          # Same project set as the plan job: affected projects on a pull
+          # request, every project otherwise.
+          if [[ "$EVENT" == "pull_request" && "$PIPELINE_CHANGED" == "false" ]]; then
+            nx=(npx nx affected -t test:unit --base="$BASE_SHA" --head="$HEAD_SHA")
+          else
+            nx=(npx nx run-many -t test:unit)
+          fi
+          # run-shard sets SHARD_PLAN and SHARD_INDEX for the targets and
+          # records wall time and setup.
+          node tools/shard/cli.mjs run-shard --strategy "$STRATEGY" --shard "$SHARD" -- \
+            "${nx[@]}" --parallel=1 --output-style=static --skip-nx-cache
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: shard-results-${{ matrix.project }}-${{ matrix.strategy }}-${{ matrix.shard }}
-          path: |
-            dist/shard-results/*.xml
-            dist/shard-results/*.json
+          name: shard-results-${{ matrix.strategy }}-${{ matrix.shard }}
+          path: dist/shard-results/
           retention-days: 7
 
   record:
@@ -269,7 +306,7 @@ jobs:
 
       - name: Compare strategies
         run: |
-          node tools/shard/cli.mjs report --title "Naive vs timing-based sharding" --markdown report.md
+          node tools/shard/cli.mjs report --title "Naive vs timing-based vs setup-aware sharding" --markdown report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
 
       - run: node tools/shard/cli.mjs history export --out "$HISTORY_DIR/history.json"

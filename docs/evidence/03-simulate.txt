@@ -1,17 +1,10 @@
 $ make simulate
-web: 12 files, 12 with history, serial total 22.9s, slowest file 9.0s
-  shards   naive longest   timing longest   lower bound
-       2           15.6s            13.0s         11.4s
-       3           15.0s             9.0s          9.0s
-       4            9.5s             9.0s          9.0s
-       5            9.0s             9.0s          9.0s
-       6            9.0s             9.0s          9.0s
-
-rails: 12 files, 12 with history, serial total 20.0s, slowest file 8.0s
-  shards   naive longest   timing longest   lower bound
-       2           19.0s            11.0s         10.0s
-       3           19.0s             8.0s          8.0s
-       4           19.0s             8.0s          8.0s
-       5           19.0s             8.0s          8.0s
-       6           13.0s             8.0s          8.0s
-
+rails, timing-api, web: 28 files, 28 with history, serial test total 46.9s, slowest file 9.0s
+setup per project: rails 0.5s, timing-api 0.6s, web 0.3s
+estimated longest shard, setup included:
+  shards   naive longest   timing longest    setup longest
+       2           25.1s            25.4s            24.6s
+       3           19.5s            18.4s            17.7s
+       4           19.5s            13.1s            13.1s
+       5           19.5s            11.7s            11.5s
+       6           19.5s            10.1s            10.1s

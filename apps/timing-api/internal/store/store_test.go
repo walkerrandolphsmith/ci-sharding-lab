@@ -107,6 +107,46 @@ func TestStoreContract(t *testing.T) {
 				}
 			})
 
+			t.Run("setup is the median of the most recent samples", func(t *testing.T) {
+				s := open(t)
+				if stat, err := s.SetupStat(ctx, "rails", 5); err != nil || stat.Samples != 0 {
+					t.Fatalf("empty setup stat = %+v, %v", stat, err)
+				}
+				_ = s.RecordSetups(ctx, "rails", "r1", "timing", []Setup{{Shard: "timing.shard-0", Seconds: 100}})
+				_ = s.RecordSetups(ctx, "rails", "r2", "timing", []Setup{{Shard: "timing.shard-0", Seconds: 4}, {Shard: "timing.shard-1", Seconds: 6}})
+				_ = s.RecordSetups(ctx, "rails", "r3", "naive", []Setup{{Shard: "naive.shard-2", Seconds: 5}})
+				_ = s.RecordSetups(ctx, "rails", "r3", "naive", []Setup{{Shard: "naive.shard-2", Seconds: 3}}) // replaces
+				_ = s.RecordSetups(ctx, "web", "r3", "naive", []Setup{{Shard: "naive.shard-0", Seconds: 50}})
+				stat, err := s.SetupStat(ctx, "rails", 3)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The window of 3 keeps 3 (r3), 4 and 6 (r2) and drops 100 (r1).
+				if stat.Seconds != 4 || stat.Samples != 3 {
+					t.Fatalf("stat = %+v", stat)
+				}
+			})
+
+			t.Run("setups round trip through export and import", func(t *testing.T) {
+				src := open(t)
+				_ = src.RecordTimings(ctx, "rails", "r1", "timing", []Timing{{File: "a", Seconds: 1}})
+				_ = src.RecordSetups(ctx, "rails", "r1", "timing", []Setup{{Shard: "timing.shard-1", Seconds: 7}})
+				h, err := src.Export(ctx, 10)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(h.Runs) != 1 || len(h.Runs[0].Setups) != 1 {
+					t.Fatalf("export = %+v", h)
+				}
+				dst := NewMemory()
+				if err := dst.Import(ctx, h); err != nil {
+					t.Fatal(err)
+				}
+				if stat, _ := dst.SetupStat(ctx, "rails", 5); stat.Seconds != 7 || stat.Samples != 1 {
+					t.Fatalf("stat after import = %+v", stat)
+				}
+			})
+
 			t.Run("export keeps only the most recent runs", func(t *testing.T) {
 				s := open(t)
 				for _, run := range []string{"r1", "r2", "r3"} {

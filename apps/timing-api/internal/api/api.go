@@ -2,8 +2,9 @@
 //
 //	GET  /healthz                          liveness
 //	POST /v1/projects/{project}/runs       record a run's results (JUnit XML or JSON)
-//	GET  /v1/projects/{project}/timings    typical duration per file
-//	POST /v1/projects/{project}/plan       split files into shards
+//	POST /v1/projects/{project}/setups     record a run's setup time per shard
+//	GET  /v1/projects/{project}/timings    typical duration per file, and typical setup
+//	POST /v1/plan                          split the files of several projects into shards
 //	GET  /v1/history                       export a snapshot (for CI to save)
 //	PUT  /v1/history                       import a snapshot (for CI to restore)
 package api
@@ -49,8 +50,9 @@ func New(s store.Store, cfg Config, log *slog.Logger) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("POST /v1/projects/{project}/runs", h.recordRun)
+	mux.HandleFunc("POST /v1/projects/{project}/setups", h.recordSetups)
 	mux.HandleFunc("GET /v1/projects/{project}/timings", h.timings)
-	mux.HandleFunc("POST /v1/projects/{project}/plan", h.plan)
+	mux.HandleFunc("POST /v1/plan", h.plan)
 	mux.HandleFunc("GET /v1/history", h.exportHistory)
 	mux.HandleFunc("PUT /v1/history", h.importHistory)
 	return h.logRequests(mux)
@@ -146,6 +148,43 @@ func (h *handler) recordRun(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+type setupsRequest struct {
+	RunKey   string        `json:"run_key"`
+	Strategy string        `json:"strategy"`
+	Setups   []store.Setup `json:"setups"`
+}
+
+// recordSetups stores how long each shard of a run took to get the project
+// ready for its first test.
+func (h *handler) recordSetups(w http.ResponseWriter, r *http.Request) {
+	project, ok := h.project(w, r)
+	if !ok {
+		return
+	}
+	var req setupsRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON: %v", err)
+		return
+	}
+	if strings.TrimSpace(req.RunKey) == "" {
+		writeError(w, http.StatusBadRequest, "run_key is required")
+		return
+	}
+	for _, s := range req.Setups {
+		if s.Shard == "" || s.Seconds < 0 {
+			writeError(w, http.StatusBadRequest, "every setup needs a shard and a non-negative duration")
+			return
+		}
+	}
+	if err := h.store.RecordSetups(r.Context(), project, req.RunKey, req.Strategy, req.Setups); err != nil {
+		h.serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"project": project, "run_key": req.RunKey, "setups_recorded": len(req.Setups),
+	})
+}
+
 func (h *handler) history(r *http.Request, project string) (map[string]float64, []store.FileStat, error) {
 	stats, err := h.store.FileStats(r.Context(), project, h.cfg.Window)
 	if err != nil {
@@ -168,25 +207,27 @@ func (h *handler) timings(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"project": project, "window": h.cfg.Window, "files": stats})
+	setup, err := h.store.SetupStat(r.Context(), project, h.cfg.Window)
+	if err != nil {
+		h.serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"project": project, "window": h.cfg.Window, "files": stats, "setup": setup})
 }
 
 type planRequest struct {
-	Shards   int      `json:"shards"`
-	Strategy string   `json:"strategy"`
-	Files    []string `json:"files"`
-}
-
-type planResponse struct {
-	Project string `json:"project"`
-	plan.Plan
+	Shards   int    `json:"shards"`
+	Strategy string `json:"strategy"`
+	// Files maps each project to its current test files. One plan packs all
+	// of them into the same shards.
+	Files map[string][]string `json:"files"`
+	// Setup optionally replaces the setup history of the listed projects,
+	// in seconds. It answers "what if setup cost this much", for example
+	// near zero on runners whose image already has every toolchain.
+	Setup map[string]float64 `json:"setup"`
 }
 
 func (h *handler) plan(w http.ResponseWriter, r *http.Request) {
-	project, ok := h.project(w, r)
-	if !ok {
-		return
-	}
 	var req planRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON: %v", err)
@@ -196,17 +237,42 @@ func (h *handler) plan(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "shards must be between 1 and 256")
 		return
 	}
-	history, _, err := h.history(r, project)
-	if err != nil {
-		h.serverError(w, err)
-		return
+	history := make(map[string]map[string]float64, len(req.Files))
+	setup := map[string]float64{}
+	for project := range req.Files {
+		if !projectName.MatchString(project) {
+			writeError(w, http.StatusBadRequest, "invalid project name %q", project)
+			return
+		}
+		m, _, err := h.history(r, project)
+		if err != nil {
+			h.serverError(w, err)
+			return
+		}
+		history[project] = m
+		if s, ok := req.Setup[project]; ok {
+			if s < 0 {
+				writeError(w, http.StatusBadRequest, "setup for %q must not be negative", project)
+				return
+			}
+			setup[project] = s
+			continue
+		}
+		stat, err := h.store.SetupStat(r.Context(), project, h.cfg.Window)
+		if err != nil {
+			h.serverError(w, err)
+			return
+		}
+		if stat.Samples > 0 {
+			setup[project] = stat.Seconds
+		}
 	}
-	p, err := plan.Make(req.Strategy, req.Files, req.Shards, history)
+	p, err := plan.Make(req.Strategy, req.Files, req.Shards, history, setup)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "%v", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, planResponse{Project: project, Plan: p})
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *handler) exportHistory(w http.ResponseWriter, r *http.Request) {

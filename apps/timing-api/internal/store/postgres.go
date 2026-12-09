@@ -101,11 +101,17 @@ func (p *Postgres) migrate(ctx context.Context) error {
 
 func (p *Postgres) RecordTimings(ctx context.Context, project, runKey, strategy string, timings []Timing) error {
 	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
-		return recordTimings(ctx, tx, project, runKey, strategy, nil, timings)
+		return recordRun(ctx, tx, project, runKey, strategy, nil, timings, nil)
 	})
 }
 
-func recordTimings(ctx context.Context, tx pgx.Tx, project, runKey, strategy string, createdAt *time.Time, timings []Timing) error {
+func (p *Postgres) RecordSetups(ctx context.Context, project, runKey, strategy string, setups []Setup) error {
+	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+		return recordRun(ctx, tx, project, runKey, strategy, nil, nil, setups)
+	})
+}
+
+func recordRun(ctx context.Context, tx pgx.Tx, project, runKey, strategy string, createdAt *time.Time, timings []Timing, setups []Setup) error {
 	var runID int64
 	err := tx.QueryRow(ctx, `
 		INSERT INTO runs (project, run_key, strategy, created_at)
@@ -124,7 +130,33 @@ func recordTimings(ctx context.Context, tx pgx.Tx, project, runKey, strategy str
 			ON CONFLICT (run_id, file) DO UPDATE SET seconds = EXCLUDED.seconds, tests = EXCLUDED.tests`,
 			runID, t.File, t.Seconds, t.Tests)
 	}
+	for _, s := range setups {
+		batch.Queue(`
+			INSERT INTO setup_samples (run_id, shard, seconds) VALUES ($1, $2, $3)
+			ON CONFLICT (run_id, shard) DO UPDATE SET seconds = EXCLUDED.seconds`,
+			runID, s.Shard, s.Seconds)
+	}
 	return tx.SendBatch(ctx, batch).Close()
+}
+
+func (p *Postgres) SetupStat(ctx context.Context, project string, window int) (SetupStat, error) {
+	stat := SetupStat{Project: project}
+	var median *float64
+	err := p.pool.QueryRow(ctx, `
+		SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds), count(*)
+		  FROM (SELECT s.seconds
+		          FROM setup_samples s
+		          JOIN runs r ON r.id = s.run_id
+		         WHERE r.project = $1
+		         ORDER BY r.created_at DESC, r.id DESC, s.shard
+		         LIMIT $2) recent`, project, window).Scan(&median, &stat.Samples)
+	if err != nil {
+		return SetupStat{}, err
+	}
+	if median != nil {
+		stat.Seconds = *median
+	}
+	return stat, nil
 }
 
 func (p *Postgres) FileStats(ctx context.Context, project string, window int) ([]FileStat, error) {
@@ -158,20 +190,24 @@ func (p *Postgres) FileStats(ctx context.Context, project string, window int) ([
 func (p *Postgres) Export(ctx context.Context, runsPerProject int) (History, error) {
 	rows, err := p.pool.Query(ctx, `
 		SELECT r.project, r.run_key, r.strategy, r.created_at,
-		       COALESCE(json_agg(json_build_object('file', t.file, 'seconds', t.seconds, 'tests', t.tests)
-		                ORDER BY t.file) FILTER (WHERE t.file IS NOT NULL), '[]')
+		       COALESCE((SELECT json_agg(json_build_object('file', t.file, 'seconds', t.seconds, 'tests', t.tests)
+		                                 ORDER BY t.file)
+		                   FROM test_timings t WHERE t.run_id = r.id), '[]'),
+		       COALESCE((SELECT json_agg(json_build_object('shard', s.shard, 'seconds', s.seconds) ORDER BY s.shard)
+		                   FROM setup_samples s WHERE s.run_id = r.id), '[]')
 		  FROM (SELECT *, row_number() OVER (PARTITION BY project ORDER BY created_at DESC, id DESC) AS rn
 		          FROM runs) r
-		  LEFT JOIN test_timings t ON t.run_id = r.id
 		 WHERE r.rn <= $1
-		 GROUP BY r.id, r.project, r.run_key, r.strategy, r.created_at
 		 ORDER BY r.created_at, r.id`, runsPerProject)
 	if err != nil {
 		return History{}, err
 	}
 	runs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Run, error) {
 		var r Run
-		err := row.Scan(&r.Project, &r.RunKey, &r.Strategy, &r.CreatedAt, &r.Timings)
+		err := row.Scan(&r.Project, &r.RunKey, &r.Strategy, &r.CreatedAt, &r.Timings, &r.Setups)
+		if len(r.Setups) == 0 {
+			r.Setups = nil
+		}
 		return r, err
 	})
 	if err != nil {
@@ -190,7 +226,7 @@ func (p *Postgres) Import(ctx context.Context, h History) error {
 			if !r.CreatedAt.IsZero() {
 				created = &r.CreatedAt
 			}
-			if err := recordTimings(ctx, tx, r.Project, r.RunKey, r.Strategy, created, r.Timings); err != nil {
+			if err := recordRun(ctx, tx, r.Project, r.RunKey, r.Strategy, created, r.Timings, r.Setups); err != nil {
 				return err
 			}
 		}

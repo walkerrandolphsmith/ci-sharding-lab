@@ -60,8 +60,8 @@ func TestRecordJUnitThenPlan(t *testing.T) {
 		t.Fatalf("timings: %d %v", status, body)
 	}
 
-	files := `["src/fast-1.test.ts","src/fast-2.test.ts","src/medium.test.ts","src/slow.test.ts"]`
-	status, body = do(t, "POST", srv.URL+"/v1/projects/web/plan", "application/json",
+	files := `{"web":["src/fast-1.test.ts","src/fast-2.test.ts","src/medium.test.ts","src/slow.test.ts"]}`
+	status, body = do(t, "POST", srv.URL+"/v1/plan", "application/json",
 		`{"shards":2,"strategy":"timing","files":`+files+`}`)
 	if status != http.StatusOK {
 		t.Fatalf("plan: %d %v", status, body)
@@ -70,7 +70,7 @@ func TestRecordJUnitThenPlan(t *testing.T) {
 		t.Fatalf("timing critical path = %v, want 9", got)
 	}
 
-	status, body = do(t, "POST", srv.URL+"/v1/projects/web/plan", "application/json",
+	status, body = do(t, "POST", srv.URL+"/v1/plan", "application/json",
 		`{"shards":2,"strategy":"naive","files":`+files+`}`)
 	if status != http.StatusOK {
 		t.Fatalf("plan: %d %v", status, body)
@@ -78,6 +78,64 @@ func TestRecordJUnitThenPlan(t *testing.T) {
 	// Sorted: fast-1, fast-2 | medium, slow. Naive puts both slow files together.
 	if got := body["estimated_critical_path_seconds"].(float64); got != 14 {
 		t.Fatalf("naive critical path = %v, want 14", got)
+	}
+}
+
+func TestPlanSpansProjects(t *testing.T) {
+	srv := newServer(t)
+	do(t, "POST", srv.URL+"/v1/projects/web/runs?run_key=1-1", "application/xml", shardJUnit)
+	do(t, "POST", srv.URL+"/v1/projects/rails/runs", "application/json",
+		`{"run_key":"r1","timings":[{"file":"spec/slow_spec.rb","seconds":8,"tests":1}]}`)
+
+	// web: slow 9, medium 5, fast 0.1 x2; rails: slow 8. Three shards put the
+	// three slow files apart, whichever project they belong to.
+	status, body := do(t, "POST", srv.URL+"/v1/plan", "application/json", `{"shards":3,"strategy":"timing","files":{
+		"web":["src/fast-1.test.ts","src/fast-2.test.ts","src/medium.test.ts","src/slow.test.ts"],
+		"rails":["spec/slow_spec.rb"]}}`)
+	if status != http.StatusOK {
+		t.Fatalf("plan: %d %v", status, body)
+	}
+	if got := body["estimated_critical_path_seconds"].(float64); got != 9 {
+		t.Fatalf("critical path = %v, want 9", got)
+	}
+	shards := body["shards"].([]any)
+	second := shards[1].(map[string]any)["files"].(map[string]any)
+	if rails := second["rails"].([]any); len(rails) != 1 || rails[0] != "spec/slow_spec.rb" {
+		t.Fatalf("shard 2 files = %v, want the rails slow spec", second)
+	}
+}
+
+func TestSetupHistoryShapesTheSetupPlan(t *testing.T) {
+	srv := newServer(t)
+	do(t, "POST", srv.URL+"/v1/projects/rails/runs", "application/json",
+		`{"run_key":"r1","timings":[{"file":"a","seconds":3},{"file":"b","seconds":3}]}`)
+	do(t, "POST", srv.URL+"/v1/projects/web/runs", "application/json",
+		`{"run_key":"r1","timings":[{"file":"c","seconds":4},{"file":"d","seconds":4},{"file":"e","seconds":1},{"file":"f","seconds":1}]}`)
+	status, body := do(t, "POST", srv.URL+"/v1/projects/rails/setups", "application/json",
+		`{"run_key":"r1","strategy":"timing","setups":[{"shard":"timing.shard-0","seconds":5}]}`)
+	if status != http.StatusCreated || body["setups_recorded"].(float64) != 1 {
+		t.Fatalf("record setups: %d %v", status, body)
+	}
+	// A project without setup history would be estimated at the median of
+	// the others, so give web its own (none).
+	do(t, "POST", srv.URL+"/v1/projects/web/setups", "application/json",
+		`{"run_key":"r1","strategy":"timing","setups":[{"shard":"timing.shard-1","seconds":0}]}`)
+	_, body = do(t, "GET", srv.URL+"/v1/projects/rails/timings", "", "")
+	if got := body["setup"].(map[string]any)["seconds"].(float64); got != 5 {
+		t.Fatalf("setup = %v, want 5", got)
+	}
+
+	files := `{"rails":["a","b"],"web":["c","d","e","f"]}`
+	// rails setup (5s) is paid once: rails 3+3+5 = 11, web 4+4+1+1 = 10.
+	_, body = do(t, "POST", srv.URL+"/v1/plan", "application/json", `{"shards":2,"strategy":"setup","files":`+files+`}`)
+	if got := body["estimated_critical_path_seconds"].(float64); got != 11 {
+		t.Fatalf("setup critical path = %v, want 11: %v", got, body)
+	}
+	// With setup overridden to zero (a prebuilt runner image), it balances
+	// the files alone: 4+3+1 = 8 on each shard.
+	_, body = do(t, "POST", srv.URL+"/v1/plan", "application/json", `{"shards":2,"strategy":"setup","files":`+files+`,"setup":{"rails":0}}`)
+	if got := body["estimated_critical_path_seconds"].(float64); got != 8 {
+		t.Fatalf("zero-setup critical path = %v, want 8: %v", got, body)
 	}
 }
 
@@ -122,8 +180,11 @@ func TestRejectsBadRequests(t *testing.T) {
 		{"not junit", "POST", "/v1/projects/web/runs?run_key=x", "application/xml", "<html/>", 400},
 		{"unsupported type", "POST", "/v1/projects/web/runs?run_key=x", "text/plain", "hi", 415},
 		{"bad project", "GET", "/v1/projects/..bad/timings", "", "", 400},
-		{"zero shards", "POST", "/v1/projects/web/plan", "application/json", `{"shards":0,"strategy":"naive"}`, 400},
-		{"unknown strategy", "POST", "/v1/projects/web/plan", "application/json", `{"shards":2,"strategy":"random"}`, 400},
+		{"zero shards", "POST", "/v1/plan", "application/json", `{"shards":0,"strategy":"naive"}`, 400},
+		{"unknown strategy", "POST", "/v1/plan", "application/json", `{"shards":2,"strategy":"random"}`, 400},
+		{"setup without run key", "POST", "/v1/projects/rails/setups", "application/json", `{"setups":[{"shard":"s","seconds":1}]}`, 400},
+		{"negative setup", "POST", "/v1/projects/rails/setups", "application/json", `{"run_key":"r","setups":[{"shard":"s","seconds":-1}]}`, 400},
+		{"bad project in plan", "POST", "/v1/plan", "application/json", `{"shards":2,"strategy":"naive","files":{"..bad":["a"]}}`, 400},
 		{"wrong history version", "PUT", "/v1/history", "application/json", `{"version":99,"runs":[]}`, 400},
 	}
 	for _, c := range cases {

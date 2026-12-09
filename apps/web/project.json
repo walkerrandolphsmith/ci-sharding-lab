@@ -5,7 +5,7 @@
   "sourceRoot": "apps/web/src",
   "tags": ["lang:typescript"],
   "targets": {
-    "test": {
+    "test:unit": {
       "executor": "nx:run-commands",
       "options": {
         "command": "bash scripts/test.sh",

@@ -1,0 +1,48 @@
+$ make setup-what-if
+
+1. Setup measured on GitHub hosted runners (docs/evidence/hosted-setup.json)
+28 test files in rails, timing-api, web, 4 shards per strategy
+naive  estimated longest shard 28.9s
+  shard 1/4:  25.1s incl. 6.1s setup  rails 7
+  shard 2/4:  28.9s incl. 23.9s setup  rails 5, timing-api 2
+  shard 3/4:  26.6s incl. 19.2s setup  timing-api 2, web 5
+  shard 4/4:  16.9s incl. 1.4s setup  web 7
+timing estimated longest shard 36.2s
+  shard 1/4:  36.2s incl. 25.3s setup  rails 9, timing-api 3, web 10
+  shard 2/4:  35.9s incl. 23.9s setup  rails 1, timing-api 1
+  shard 3/4:  19.5s incl. 7.5s setup  rails 1, web 1
+  shard 4/4:  19.5s incl. 7.5s setup  rails 1, web 1
+setup  estimated longest shard 21.8s  (setup rails 6.1s, timing-api 17.8s, web 1.4s)
+  shard 1/4:  21.1s incl. 6.1s setup  rails 11
+  shard 2/4:  21.8s incl. 17.8s setup  timing-api 4
+  shard 3/4:  21.8s incl. 7.5s setup  rails 1, web 9
+  shard 4/4:  14.9s incl. 1.4s setup  web 3
+
+2. Near-zero setup: a self-hosted pool with a prebuilt image
+28 test files in rails, timing-api, web, 4 shards per strategy
+naive  estimated longest shard 19.0s
+  shard 1/4:  19.0s  rails 7
+  shard 2/4:   5.0s  rails 5, timing-api 2
+  shard 3/4:   7.3s  timing-api 2, web 5
+  shard 4/4:  15.6s  web 7
+timing estimated longest shard 12.0s
+  shard 1/4:  10.9s  rails 9, timing-api 3, web 10
+  shard 2/4:  12.0s  rails 1, timing-api 1
+  shard 3/4:  12.0s  rails 1, web 1
+  shard 4/4:  12.0s  rails 1, web 1
+setup  estimated longest shard 12.0s  (setup rails 0.0s, timing-api 0.0s, web 0.0s)
+  shard 1/4:  10.9s  rails 9, timing-api 3, web 10
+  shard 2/4:  12.0s  rails 1, timing-api 1
+  shard 3/4:  12.0s  rails 1, web 1
+  shard 4/4:  12.0s  rails 1, web 1
+
+3. Shard count against the longest shard, hosted setup
+rails, timing-api, web: 28 files, 28 with history, serial test total 46.9s, slowest file 9.0s
+setup per project: rails 6.1s, timing-api 17.8s, web 1.4s
+estimated longest shard, setup included:
+  shards   naive longest   timing longest    setup longest
+       2           47.9s            49.3s            36.8s
+       3           37.3s            42.3s            26.1s
+       4           28.9s            36.2s            21.8s
+       5           30.2s            33.9s            21.8s
+       6           28.9s            32.9s            21.8s

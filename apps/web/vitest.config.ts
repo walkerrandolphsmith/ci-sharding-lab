@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
-// When SHARD_FILES is set, run exactly the files the shard plan assigned.
+// When SHARD_FILES is set, run exactly the files it lists. scripts/test.sh
+// sets it to this project's part of the shard plan.
 const shardFiles = process.env.SHARD_FILES
   ? readFileSync(process.env.SHARD_FILES, "utf8")
       .split("\n")
@@ -19,7 +20,7 @@ export default defineConfig({
     fileParallelism: false,
     reporters: ["default", "junit"],
     outputFile: {
-      junit: process.env.JUNIT_FILE ?? resolve(__dirname, "../../dist/junit/web/all.xml"),
+      junit: process.env.JUNIT_FILE ?? resolve(__dirname, "../../dist/junit/web.xml"),
     },
   },
 });
