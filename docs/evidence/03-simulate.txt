@@ -1,0 +1,17 @@
+$ make simulate
+web: 12 files, 12 with history, serial total 22.9s, slowest file 9.0s
+  shards   naive longest   timing longest   lower bound
+       2           15.6s            13.0s         11.4s
+       3           15.0s             9.0s          9.0s
+       4            9.5s             9.0s          9.0s
+       5            9.0s             9.0s          9.0s
+       6            9.0s             9.0s          9.0s
+
+rails: 12 files, 12 with history, serial total 20.0s, slowest file 8.0s
+  shards   naive longest   timing longest   lower bound
+       2           19.0s            11.0s         10.0s
+       3           19.0s             8.0s          8.0s
+       4           19.0s             8.0s          8.0s
+       5           19.0s             8.0s          8.0s
+       6           13.0s             8.0s          8.0s
+

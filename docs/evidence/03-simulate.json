@@ -1,0 +1,82 @@
+[
+  {
+    "project": "web",
+    "shards": 2,
+    "naive": 15.552,
+    "timing": 13.006,
+    "lower_bound": 11.436,
+    "serial": 22.871450269500002
+  },
+  {
+    "project": "web",
+    "shards": 3,
+    "naive": 15.049,
+    "timing": 9.02,
+    "lower_bound": 9.02,
+    "serial": 22.871450269500002
+  },
+  {
+    "project": "web",
+    "shards": 4,
+    "naive": 9.523,
+    "timing": 9.02,
+    "lower_bound": 9.02,
+    "serial": 22.871450269500002
+  },
+  {
+    "project": "web",
+    "shards": 5,
+    "naive": 9.045,
+    "timing": 9.02,
+    "lower_bound": 9.02,
+    "serial": 22.871450269500002
+  },
+  {
+    "project": "web",
+    "shards": 6,
+    "naive": 9.045,
+    "timing": 9.02,
+    "lower_bound": 9.02,
+    "serial": 22.871450269500002
+  },
+  {
+    "project": "rails",
+    "shards": 2,
+    "naive": 19.037,
+    "timing": 11.01,
+    "lower_bound": 10.021,
+    "serial": 20.042291
+  },
+  {
+    "project": "rails",
+    "shards": 3,
+    "naive": 19.037,
+    "timing": 8.006,
+    "lower_bound": 8.006,
+    "serial": 20.042291
+  },
+  {
+    "project": "rails",
+    "shards": 4,
+    "naive": 19.016,
+    "timing": 8.006,
+    "lower_bound": 8.006,
+    "serial": 20.042291
+  },
+  {
+    "project": "rails",
+    "shards": 5,
+    "naive": 19.016,
+    "timing": 8.006,
+    "lower_bound": 8.006,
+    "serial": 20.042291
+  },
+  {
+    "project": "rails",
+    "shards": 6,
+    "naive": 13.013,
+    "timing": 8.006,
+    "lower_bound": 8.006,
+    "serial": 20.042291
+  }
+]

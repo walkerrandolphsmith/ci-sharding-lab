@@ -1,0 +1,63 @@
+$ make compare   # first run: no history yet
+timing API ready at http://localhost:8080
+== plan both strategies from the same history ==
+web naive  3 shards  estimated: 4.0s | 4.0s | 4.0s  longest 4.0s  (12/12 files without history, estimated at 1.0s)
+web timing 3 shards  estimated: 4.0s | 4.0s | 4.0s  longest 4.0s  (12/12 files without history, estimated at 1.0s)
+rails naive  3 shards  estimated: 4.0s | 4.0s | 4.0s  longest 4.0s  (12/12 files without history, estimated at 1.0s)
+rails timing 3 shards  estimated: 4.0s | 4.0s | 4.0s  longest 4.0s  (12/12 files without history, estimated at 1.0s)
+timing-api naive  2 shards  estimated: 2.0s | 2.0s  longest 2.0s  (4/4 files without history, estimated at 1.0s)
+timing-api timing 2 shards  estimated: 2.0s | 2.0s  longest 2.0s  (4/4 files without history, estimated at 1.0s)
+
+== run naive shards ==
+running every naive shard in parallel (rails x3, timing-api x2, web x3)
+  timing-api naive shard 2/2:  2 files  tests   0.0s  wall   1.0s
+  rails      naive shard 2/3:  4 files  tests   0.0s  wall   1.0s
+  web        naive shard 2/3:  4 files  tests   0.5s  wall   1.3s
+  rails      naive shard 3/3:  4 files  tests   1.0s  wall   2.1s
+  timing-api naive shard 1/2:  2 files  tests   4.0s  wall   5.1s
+  web        naive shard 1/3:  4 files  tests   7.3s  wall   8.1s
+  web        naive shard 3/3:  4 files  tests  15.1s  wall  15.8s
+  rails      naive shard 1/3:  4 files  tests  19.0s  wall  20.1s
+  all naive shards finished in 20.1s
+
+== run timing shards ==
+running every timing shard in parallel (rails x3, timing-api x2, web x3)
+  timing-api timing shard 1/2:  2 files  tests   0.0s  wall   1.0s
+  web        timing shard 1/3:  4 files  tests   0.8s  wall   1.6s
+  timing-api timing shard 2/2:  2 files  tests   4.0s  wall   5.0s
+  rails      timing shard 1/3:  4 files  tests   5.0s  wall   6.0s
+  rails      timing shard 3/3:  4 files  tests   6.0s  wall   7.0s
+  web        timing shard 3/3:  4 files  tests   9.0s  wall   9.8s
+  rails      timing shard 2/3:  4 files  tests   9.0s  wall  10.0s
+  web        timing shard 2/3:  4 files  tests  13.0s  wall  13.8s
+  all timing shards finished in 13.8s
+
+== record results ==
+recorded rails naive: 12 files from 3 shards (run evidence-1)
+recorded rails timing: 12 files from 3 shards (run evidence-1)
+recorded timing-api naive: 4 files from 2 shards (run evidence-1)
+recorded timing-api timing: 4 files from 2 shards (run evidence-1)
+recorded web naive: 12 files from 3 shards (run evidence-1)
+recorded web timing: 12 files from 3 shards (run evidence-1)
+
+== report ==
+rails (3 shards)
+  shard  naive : files   tests    wall   timing: files   tests    wall   
+      1              4   19.0s   20.1s               4    5.0s    6.0s   
+      2              4    0.0s    1.0s               4    9.0s   10.0s   
+      3              4    1.0s    2.1s               4    6.0s    7.0s   
+    max                  19.0s   20.1s                    9.0s   10.0s   
+
+timing-api (2 shards)
+  shard  naive : files   tests    wall   timing: files   tests    wall   
+      1              2    4.0s    5.1s               2    0.0s    1.0s   
+      2              2    0.0s    1.0s               2    4.0s    5.0s   
+    max                   4.0s    5.1s                    4.0s    5.0s   
+
+web (3 shards)
+  shard  naive : files   tests    wall   timing: files   tests    wall   
+      1              4    7.3s    8.1s               4    0.8s    1.6s   
+      2              4    0.5s    1.3s               4   13.0s   13.8s   
+      3              4   15.1s   15.8s               4    9.0s    9.8s   
+    max                  15.1s   15.8s                   13.0s   13.8s   
+

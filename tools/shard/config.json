@@ -1,0 +1,8 @@
+{
+  "defaultShards": 3,
+  "shards": {
+    "web": 3,
+    "rails": 3,
+    "timing-api": 2
+  }
+}

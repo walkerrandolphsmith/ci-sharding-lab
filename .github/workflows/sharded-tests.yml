@@ -1,0 +1,287 @@
+# Runs the unit tests of every affected Nx project, split across shards.
+#
+#   plan    computes affected projects, starts the timing API with a Postgres
+#           service container, restores timing history from the Actions cache
+#           and writes a shard plan for each project and strategy.
+#   test    one job per shard. Runs only the files its plan assigned and
+#           uploads JUnit plus its wall time.
+#   record  ingests every shard's JUnit into the API, writes the naive vs
+#           timing comparison to the job summary, and saves the updated
+#           history to the cache for the next run.
+#
+# Pull requests run both strategies side by side so every run is a
+# comparison. A manual run can pick one strategy.
+name: sharded unit tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      strategies:
+        description: Sharding strategies to run
+        type: choice
+        options: [both, timing, naive]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharded-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NX_DAEMON: "false"
+  NX_NO_CLOUD: "true"
+  NX_TUI: "false"
+  TIMING_API_URL: http://localhost:8080
+  DATABASE_URL: postgres://lab:lab@localhost:5432/timings?sslmode=disable
+  HISTORY_DIR: .timing-history
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: lab
+          POSTGRES_PASSWORD: lab
+          POSTGRES_DB: timings
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lab -d timings"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_work: ${{ steps.plan.outputs.has_work }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx needs the merge base to compute affected projects
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/timing-api/go.mod
+          cache-dependency-path: apps/timing-api/go.sum
+
+      - run: npm ci
+
+      - name: Affected projects
+        id: affected
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT" == "pull_request" ]]; then
+            projects=$(npx nx show projects --affected --base="$BASE_SHA" --head="$HEAD_SHA" --withTarget=test --json)
+          else
+            # main and manual runs test everything. Runs on main also keep
+            # the cached history fresh for every pull request.
+            projects=$(npx nx show projects --withTarget=test --json)
+          fi
+          echo "projects=$(jq -c 'sort' <<<"$projects")" >> "$GITHUB_OUTPUT"
+          echo "Projects to test: $projects"
+
+      - name: Start the timing API
+        run: |
+          (cd apps/timing-api && go build -o bin/timing-api ./cmd/timing-api)
+          nohup apps/timing-api/bin/timing-api > timing-api.log 2>&1 &
+          node tools/shard/cli.mjs wait
+
+      - name: Restore timing history
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.HISTORY_DIR }}
+          key: timing-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: timing-history-
+
+      - run: node tools/shard/cli.mjs history import --in "$HISTORY_DIR/history.json"
+
+      - name: Plan shards
+        id: plan
+        env:
+          PROJECTS: ${{ steps.affected.outputs.projects }}
+          STRATEGY_INPUT: ${{ inputs.strategies || 'both' }}
+        run: |
+          if [[ "$(jq 'length' <<<"$PROJECTS")" == "0" ]]; then
+            echo "No affected project has a test target."
+            echo "has_work=false" >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$STRATEGY_INPUT" in
+            both) strategies="naive,timing" ;;
+            *) strategies="$STRATEGY_INPUT" ;;
+          esac
+          node tools/shard/cli.mjs plan --projects "$(jq -r 'join(",")' <<<"$PROJECTS")" --strategies "$strategies"
+          echo "has_work=true" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(node tools/shard/cli.mjs matrix)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.has_work == 'true'
+        with:
+          name: shard-plan
+          path: dist/shard-plan/
+          retention-days: 7
+
+      - name: Timing API log
+        if: always()
+        run: cat timing-api.log || true
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.has_work == 'true'
+    name: ${{ matrix.project }} ${{ matrix.strategy }} ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        if: matrix.project == 'rails'
+        with:
+          working-directory: apps/rails
+          bundler-cache: true
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.project == 'timing-api'
+        with:
+          go-version-file: apps/timing-api/go.mod
+          cache-dependency-path: apps/timing-api/go.sum
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shard-plan
+          path: dist/shard-plan
+
+      - name: Run shard
+        env:
+          PROJECT: ${{ matrix.project }}
+          STRATEGY: ${{ matrix.strategy }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "Files in this shard:"
+          cat "dist/shard-plan/$PROJECT.$STRATEGY.shard-$SHARD.txt"
+          node tools/shard/cli.mjs run-shard --project "$PROJECT" --strategy "$STRATEGY" --shard "$SHARD"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shard-results-${{ matrix.project }}-${{ matrix.strategy }}-${{ matrix.shard }}
+          path: |
+            dist/shard-results/*.xml
+            dist/shard-results/*.json
+          retention-days: 7
+
+  record:
+    needs: [plan, test]
+    if: always() && needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: lab
+          POSTGRES_PASSWORD: lab
+          POSTGRES_DB: timings
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lab -d timings"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/timing-api/go.mod
+          cache-dependency-path: apps/timing-api/go.sum
+
+      - name: Start the timing API
+        run: |
+          (cd apps/timing-api && go build -o bin/timing-api ./cmd/timing-api)
+          nohup apps/timing-api/bin/timing-api > timing-api.log 2>&1 &
+          node tools/shard/cli.mjs wait
+
+      - name: Restore timing history
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.HISTORY_DIR }}
+          key: timing-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: timing-history-
+
+      - run: node tools/shard/cli.mjs history import --in "$HISTORY_DIR/history.json"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shard-plan
+          path: dist/shard-plan
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shard-results-*
+          path: dist/shard-results
+          merge-multiple: true
+
+      - name: Record timings
+        env:
+          RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: node tools/shard/cli.mjs ingest --run-key "$RUN_KEY"
+
+      - name: Compare strategies
+        run: |
+          node tools/shard/cli.mjs report --title "Naive vs timing-based sharding" --markdown report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - run: node tools/shard/cli.mjs history export --out "$HISTORY_DIR/history.json"
+
+      # Caches are immutable, so every run saves a new key. The next run's
+      # restore-keys prefix picks the newest one this branch can see (its
+      # own, or the default branch's).
+      - name: Save timing history
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.HISTORY_DIR }}
+          key: timing-history-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timing-history
+          path: |
+            ${{ env.HISTORY_DIR }}/history.json
+            report.md
+          retention-days: 30
+
+      - name: Timing API log
+        if: always()
+        run: cat timing-api.log || true

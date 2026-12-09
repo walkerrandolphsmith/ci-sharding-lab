@@ -1,0 +1,22 @@
+$ make history-demo
+
+1. Export the history, as the record job does at the end of a run
+exported 12 runs to $TMP/history.json
+
+2. Wipe the database, as a fresh Postgres service container would be
+timing API ready at http://localhost:8080
+
+3. Plan web with an empty history
+web timing 3 shards  estimated: 4.0s | 4.0s | 4.0s  longest 4.0s  (12/12 files without history, estimated at 1.0s)
+  shard 1: src/lib/cart.test.ts src/lib/dates.test.ts src/lib/markdown.test.ts src/lib/retry.test.ts
+  shard 2: src/lib/checkout-flow.test.ts src/lib/duration.test.ts src/lib/pagination.test.ts src/lib/search-index.test.ts
+  shard 3: src/lib/currency.test.ts src/lib/feature-flags.test.ts src/lib/pdf-export.test.ts src/lib/slugify.test.ts
+
+4. Import the snapshot, as the plan job does at the start of a run
+imported 12 runs from $TMP/history.json
+
+5. Plan web again
+web timing 3 shards  estimated: 9.0s | 7.0s | 6.8s  longest 9.0s
+  shard 1: src/lib/pdf-export.test.ts
+  shard 2: src/lib/checkout-flow.test.ts
+  shard 3: src/lib/cart.test.ts src/lib/currency.test.ts src/lib/dates.test.ts src/lib/duration.test.ts src/lib/feature-flags.test.ts src/lib/markdown.test.ts src/lib/pagination.test.ts src/lib/retry.test.ts src/lib/search-index.test.ts src/lib/slugify.test.ts
