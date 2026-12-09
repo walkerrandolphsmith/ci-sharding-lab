@@ -1,0 +1,31 @@
+{
+  "name": "rails",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/rails/app",
+  "tags": ["lang:ruby"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash scripts/test.sh",
+        "cwd": "apps/rails"
+      }
+    },
+    "list-tests": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash scripts/list-tests.sh",
+        "cwd": "apps/rails"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "bundle exec rails server",
+        "cwd": "apps/rails"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.nx/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+
+# Rails
+apps/rails/vendor/bundle/
+apps/rails/.bundle/
+apps/rails/log/
+apps/rails/tmp/
+
+# Go
+apps/timing-api/bin/
+
+# Local env
+.env

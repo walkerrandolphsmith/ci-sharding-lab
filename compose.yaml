@@ -1,0 +1,38 @@
+# Local stack for the lab: Postgres and the timing API.
+#   docker compose up -d --build --wait
+# The API listens on http://localhost:8080. Credentials are local-only
+# throwaway values.
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: timings
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./tools/docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d timings"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  timing-api:
+    build: ./apps/timing-api
+    environment:
+      DATABASE_URL: postgres://lab:lab@postgres:5432/timings?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image is distroless (no shell or curl), so the compose healthcheck
+      # is left to the client: tools/shard waits on /healthz.
+      disable: true
+
+volumes:
+  pgdata:
