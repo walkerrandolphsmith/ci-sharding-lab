@@ -16,12 +16,6 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/history-demo.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
-shards() {
-  for f in "$1"/web.timing.shard-*.txt; do
-    n="${f##*shard-}"
-    printf '  shard %s: %s\n' "$((${n%.txt} + 1))" "$(paste -sd ' ' "$f")"
-  done
-}
 
 step "1. Export the history, as the record job does at the end of a run"
 "${CLI[@]}" history export --out "$WORK/history.json" | sed "s|$WORK|\$TMP|"
@@ -31,13 +25,11 @@ docker compose down -v >/dev/null 2>&1
 docker compose up -d --wait >/dev/null 2>&1
 "${CLI[@]}" wait
 
-step "3. Plan web with an empty history"
-"${CLI[@]}" plan --projects web --strategies timing --plan-dir "$WORK/cold"
-shards "$WORK/cold"
+step "3. Plan with an empty history"
+"${CLI[@]}" plan --strategies timing,setup --plan-dir "$WORK/cold"
 
 step "4. Import the snapshot, as the plan job does at the start of a run"
 "${CLI[@]}" history import --in "$WORK/history.json" | sed "s|$WORK|\$TMP|"
 
-step "5. Plan web again"
-"${CLI[@]}" plan --projects web --strategies timing --plan-dir "$WORK/warm"
-shards "$WORK/warm"
+step "5. Plan again"
+"${CLI[@]}" plan --strategies timing,setup --plan-dir "$WORK/warm"

@@ -9,8 +9,12 @@ export TIMING_API_URL ?= http://localhost:8080
 export NX_DAEMON ?= false
 export NX_TUI ?= false
 RUN_KEY ?= local-$(shell date +%s)
+# Optional setup override for plan and simulate: inline JSON or a JSON file,
+# e.g. make plan SETUP=docs/evidence/hosted-setup.json
+SETUP ?=
+SETUP_FLAG := $(if $(SETUP),--setup '$(SETUP)')
 
-.PHONY: help install up down reset test seed plan compare simulate history-demo evidence lint check
+.PHONY: help install up down reset test seed plan compare simulate setup-what-if history-demo evidence lint check
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -30,20 +34,23 @@ down: ## Stop the stack and keep the history
 reset: ## Stop the stack and delete the history
 	docker compose down -v
 
-test: ## Run every project's unit tests, unsharded, writing JUnit to dist/junit
-	$(NX) run-many -t test --output-style=static
+test: ## Run every project's test:unit target, unsharded, writing JUnit to dist/junit
+	$(NX) run-many -t test:unit --output-style=static
 
 seed: test ## Run the unsharded tests and record them as history
-	for p in web rails timing-api; do $(CLI) ingest --project $$p --file dist/junit/$$p/all.xml --run-key $(RUN_KEY); done
+	for f in dist/junit/*.xml; do p=$$(basename "$$f" .xml); $(CLI) ingest --project "$$p" --file "$$f" --run-key $(RUN_KEY); done
 
-plan: ## Plan shards with both strategies and print the estimates
-	$(CLI) plan
+plan: ## Plan shards with all three strategies and print the estimates
+	$(CLI) plan $(SETUP_FLAG)
 
-compare: ## Plan, run every shard of both strategies, record and report
+compare: ## Plan, run every shard of every strategy, record and report
 	$(CLI) compare --run-key $(RUN_KEY)
 
 simulate: ## Estimate the longest shard for 2 to 6 shards from history
-	$(CLI) simulate
+	$(CLI) simulate $(SETUP_FLAG)
+
+setup-what-if: ## Plan with hosted-runner setup and with near-zero setup
+	bash tools/evidence/setup-what-if.sh
 
 history-demo: ## Show that plans go cold when history is lost, and recover on import
 	bash tools/evidence/history-demo.sh
