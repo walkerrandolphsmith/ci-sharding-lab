@@ -85,11 +85,20 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # The pipeline itself (this workflow, the shard client) belongs to
+          # no Nx project. A change to it tests every project.
+          pipeline_changed=false
           if [[ "$EVENT" == "pull_request" ]]; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            if grep -qE '^(\.github/workflows/|tools/shard/)' <<<"$changed"; then
+              pipeline_changed=true
+            fi
+          fi
+          if [[ "$EVENT" == "pull_request" && "$pipeline_changed" == "false" ]]; then
             projects=$(npx nx show projects --affected --base="$BASE_SHA" --head="$HEAD_SHA" --withTarget=test --json)
           else
-            # main and manual runs test everything. Runs on main also keep
-            # the cached history fresh for every pull request.
+            # main, manual runs and pipeline changes test everything. Runs
+            # on main also keep the cached history fresh for pull requests.
             projects=$(npx nx show projects --withTarget=test --json)
           fi
           echo "projects=$(jq -c 'sort' <<<"$projects")" >> "$GITHUB_OUTPUT"
