@@ -25,15 +25,17 @@ setup times in Postgres and returns shard plans. In CI it runs next to a
 Postgres service container, and the history is carried from run to run in
 the Actions cache.
 
-Everything in the evidence section was produced on one machine with
-`make evidence`, except the hosted-runner setup times, which come from a
-real GitHub Actions run (see [section 4](#4-setup-on-hosted-runners-versus-a-prebuilt-image)).
-The workflow is checked with actionlint, and its planning job was run locally
+The main evidence is two real runs of the workflow on GitHub hosted
+runners, on `main` (see
+[Evidence: two runs on GitHub hosted runners](#evidence-two-runs-on-github-hosted-runners)).
+The local evidence was produced on one machine with `make evidence`. The
+workflow is checked with actionlint, and its planning job was run locally
 with [act](https://github.com/nektos/act).
 
 - [The concept](#the-concept)
 - [How the lab is built](#how-the-lab-is-built)
-- [Evidence: a run of the lab](#evidence-a-run-of-the-lab)
+- [Evidence: two runs on GitHub hosted runners](#evidence-two-runs-on-github-hosted-runners)
+- [Local evidence: a run of the lab on one machine](#local-evidence-a-run-of-the-lab-on-one-machine)
 - [Run it yourself](#run-it-yourself)
 - [Repository layout](#repository-layout)
 - [Known limitations](#known-limitations)
@@ -247,7 +249,102 @@ need placing, few enough to read the run at a glance. The client that plans,
 runs, ingests and reports is `tools/shard/cli.mjs`, plain Node with no
 dependencies, and the local Makefile uses the same commands as the workflow.
 
-## Evidence: a run of the lab
+## Evidence: two runs on GitHub hosted runners
+
+Two runs of `.github/workflows/sharded-tests.yml` on `main`, on GitHub
+hosted `ubuntu-24.04` runners, at the merge commit of pull request #1. Both
+ran all three projects, 28 test files, 3 strategies x 4 shards.
+
+- **Run 1**: [run 48398462230](https://github.com/walkerrandolphsmith/ci-sharding-lab/actions/runs/48398462230).
+  It restored the test history of an earlier run, which had no setup
+  history.
+- **Run 2**: [run 48399259034](https://github.com/walkerrandolphsmith/ci-sharding-lab/actions/runs/48399259034).
+  It restored the history that run 1 saved, so it planned with run 1's
+  test times and setup times.
+
+The numbers are from the runs' artifacts, the `record` job summaries and
+the jobs API. The columns are:
+
+- **Tests**: the sum of the JUnit test case times of the shard.
+- **Setup**: for each project on the shard, its toolchain step
+  (`ruby/setup-ruby` or `actions/setup-go`) plus its boot (its `test:unit`
+  run minus its test time), added up.
+- **Wall**: the wall time of the shard's test command. It includes boot
+  but not the toolchain steps, which run before the command, so it is not
+  tests plus setup.
+- **Job**: the whole job from the jobs API, in whole seconds. It also
+  includes the shared setup (checkout, Node.js, `npm ci` and the plan
+  download), which took 12.3s to 23.0s per job whatever the shard ran.
+
+Each project's toolchain and boot per shard, and the shared setup of each
+job, are in [docs/evidence/hosted-setup.md](docs/evidence/hosted-setup.md).
+
+### Run 1: test history, no setup history
+
+| Strategy | Longest shard (tests) | Longest shard (wall) | Longest job |
+|---|---|---|---|
+| naive | 19.0s | 26.6s | 56s |
+| timing | 12.0s | 29.4s | 61s |
+| setup | 12.0s | 31.4s | 69s |
+
+With no setup history, the setup-aware strategy makes the timing-based
+plan. Timing-based balanced the tests: three shards had 12.0s and shard 1
+had 11.4s, against 19.0s on naive's longest shard. But shard 1
+ran 9 rails specs, 3 Go packages and 10 web files, so it paid the setup of
+all three projects: 22.7s, of which 17.7s was Go. It became the longest
+shard at 29.4s wall. The setup strategy ran the same plan and its shard 1
+took 31.4s, which shows the noise between two runs of one plan. Naive's
+longest shard was shard 2, 5 rails specs and 2 Go packages: 5.0s of tests,
+26.9s of setup, 26.6s wall.
+
+### Run 2: planned from run 1's test and setup times
+
+The plans used the setup that run 1 measured: rails 5.1s, timing-api 17.7s,
+web 0.9s.
+
+| Strategy | Longest shard (tests) | Longest shard (wall) | Longest job | Estimated longest shard |
+|---|---|---|---|---|
+| naive | 19.0s | 23.9s | 60s | 27.8s |
+| timing | 12.0s | 31.1s | 66s | 34.8s |
+| setup | 16.9s | 18.9s | 44s | 21.7s |
+
+Per shard:
+
+| Shard | Files | Tests | Setup | Wall |
+|---|---|---|---|---|
+| naive 1/4 | rails 7 | 19.0s | 3.5s | 21.0s |
+| naive 2/4 | rails 5, timing-api 2 | 5.0s | 25.0s | 23.9s |
+| naive 3/4 | timing-api 2, web 5 | 7.6s | 17.6s | 21.1s |
+| naive 4/4 | web 7 | 16.1s | 1.0s | 17.9s |
+| timing 1/4 | rails 9, timing-api 3, web 10 | 11.1s | 25.7s | 31.1s |
+| timing 2/4 | rails 1, timing-api 1 | 12.0s | 25.0s | 22.8s |
+| timing 3/4 | rails 1, web 1 | 12.0s | 6.4s | 15.4s |
+| timing 4/4 | rails 1, web 1 | 12.0s | 5.8s | 15.5s |
+| setup 1/4 | timing-api 4 | 4.0s | 15.7s | 18.4s |
+| setup 2/4 | rails 1, web 1 | 14.0s | 5.6s | 17.4s |
+| setup 3/4 | rails 11 | 12.0s | 6.1s | 14.9s |
+| setup 4/4 | web 11 | 16.9s | 1.3s | 18.9s |
+
+The timing-based plan is the same as in run 1. Its longest shard has 12.0s
+of tests, against 19.0s for the split by count. But its mixed shard 1 spent 25.7s on setup and took 31.1s, the
+longest shard of the run. Naive's longest shard, shard 2, took 23.9s. On
+hosted runners, the timing-based plan is the slowest of the three.
+
+The setup-aware plan put the Go API on its own shard: 4 packages, 4.0s of
+tests and 15.7s of setup, 18.4s wall. It kept 11 of the 12 rails specs on
+one shard and 11 of the 12 web files on another, and put the last rails
+spec (`inventory_sync`, 8s) with the last web file (`search-index`, 6s).
+Its longest shard is the web shard: 16.9s of tests plus 1.3s of setup,
+18.9s wall. That is 5.0s (21%) shorter than naive and 12.2s shorter than
+timing-based. Its longest job took 44s, against 60s for naive and 66s for
+timing-based.
+
+The estimates are tests plus setup, so they include the toolchain steps,
+which the wall leaves out. For the Go shard, the estimate was 21.7s (17.7s
+of setup and 4.0s of tests), and the shard measured 15.7s of setup and 4.0s
+of tests.
+
+## Local evidence: a run of the lab on one machine
 
 Produced by `make evidence` on an Apple Silicon laptop with the versions
 listed under [Run it yourself](#run-it-yourself). It deletes the local
@@ -341,64 +438,30 @@ local setup, timing-based and setup-aware track each other. Naive stays at
 stay together until the chunks are smaller than three files. Timing-based
 reaches 10.1s at six shards, just above the slowest single file (9.0s).
 
-### 4. Setup on hosted runners versus a prebuilt image
+### 4. Near-zero setup, a local what-if
 
-![make setup-what-if](docs/images/04-setup-what-if.png)
-
-The setup on a GitHub hosted runner is much larger than on the laptop. It
-was measured from a real run of this repository's workflow on
-`ubuntu-24.04` hosted runners
-([run 48336622045](https://github.com/walkerrandolphsmith/ci-sharding-lab/actions/runs/48336622045)):
-the project's toolchain step plus its boot time (test command wall time
-minus JUnit test time), median over that run's shard jobs. That run predates
-this change and ran one project per job, so each job shows one project's
-setup on its own. The derivation and every job's numbers are in
-[docs/evidence/hosted-setup.md](docs/evidence/hosted-setup.md).
-
-| Project | Toolchain step | Boot | Setup |
-|---|---|---|---|
-| rails | 4s (`ruby/setup-ruby`, gems from cache) | 1.8s | 6.1s |
-| timing-api | 3s (`actions/setup-go`) | 14.0s (compiling test binaries) | 17.8s |
-| web | none (Node is shared) | 1.4s | 1.4s |
-
-Every shard also pays about 19.5s of shared setup (job setup, checkout,
-Node.js, `npm ci`) whatever it runs. That doesn't change which files go
-where, so it is left out of these estimates.
-
-`make setup-what-if` plans the same files with those setup times, and with
-setup at zero, which models a self-hosted pool whose image already has
-every toolchain and warm caches. Estimated longest shard at 4 shards, setup
-included:
+`make setup-what-if` plans the same files with given setup times, without
+running anything. With setup at zero, which models a self-hosted pool whose
+image already has every toolchain and warm caches, the estimated longest
+shard at 4 shards is:
 
 | Setup | naive | timing | setup-aware |
 |---|---|---|---|
-| hosted (measured) | 28.9s | 36.2s | 21.8s |
-| prebuilt image (zero) | 19.0s | 12.0s | 12.0s |
-
-With hosted setup, the timing-based plan is the worst of the three: it
-spreads the Go packages over two shards and rails over all four, so two
-shards pay the 17.8s Go setup and every shard pays the rails one. The
-setup-aware plan:
-
-| Shard | Files | Estimate |
-|---|---|---|
-| 1 | rails 11 | 21.1s (6.1s setup) |
-| 2 | timing-api 4 | 21.8s (17.8s setup) |
-| 3 | rails 1, web 9 | 21.8s (7.5s setup) |
-| 4 | web 3 | 14.9s (1.4s setup) |
-
-It keeps all four Go packages together, paying the Go setup once, and puts
-11 of the 12 rails specs on one shard. It did not put all of rails there:
-the 5s `csv_import` spec joins nine web files on shard 3, where paying rails
-setup a second time still balances better than making shard 1 longer.
-The Go shard is the floor here (17.8s setup plus 4s of tests), so more
-shards don't help: the simulation in the same capture stays at 21.8s from 4
-to 6 shards.
+| zero (prebuilt image) | 19.0s | 12.0s | 12.0s |
 
 With setup at zero the setup-aware plan is the timing-based plan, file for
 file. On a self-hosted pool with a prebuilt image, mixing projects in one
 shard is close to free, and the cross-project timing-based plan is what you
-want.
+want. On hosted runners it is not: see
+[run 2](#run-2-planned-from-run-1s-test-and-setup-times).
+
+The script also plans with the setup in
+[docs/evidence/hosted-setup.json](docs/evidence/hosted-setup.json). Those
+numbers were measured with the workflow from before pull request #1, which
+ran one project per job, so the "hosted" part of the
+[capture](docs/evidence/04-setup-what-if.txt) is retired. Use the two
+hosted runs above for setup on hosted runners. The details are in
+[docs/evidence/hosted-setup.md](docs/evidence/hosted-setup.md#retired-setup-from-the-old-workflow-shape).
 
 ### 5. Losing and restoring the history
 
@@ -451,7 +514,7 @@ make up          # Postgres and the timing API on localhost:8080
 make compare     # plan all three strategies, run every shard, record, report
 make compare     # again: now the plans use the first run's history
 make simulate    # estimated longest shard for 2 to 6 shards
-make setup-what-if  # plans with hosted-runner setup and with zero setup
+make setup-what-if  # plans with zero setup (and the retired hosted setup)
 ```
 
 Other targets:
@@ -476,9 +539,10 @@ Plans are written to `dist/shard-plan/<strategy>.json` and results to
 To try the pipeline on GitHub, push the repository and open a pull request
 that touches one project. Only that project's files are planned, and in the
 shard jobs `nx affected` runs only that project's target. The first run on a
-new repository has no history, so expect results like run 1 above, and run 2
-onward like run 2, with setup at hosted-runner size. The job summary of the
-`record` job holds the comparison.
+new repository has no history, so expect results like local run 1, with
+setup at hosted-runner size. A run with test history but no setup history
+looks like hosted run 1, and the run after it like hosted run 2. The job
+summary of the `record` job holds the comparison.
 
 ## Repository layout
 
@@ -524,31 +588,30 @@ nx.json, project.json files           Nx workspace
 - **Setup is one number per project.** The planner charges a project's
   setup once per shard that runs it, whatever the shard runs. Some setup
   grows with the files instead: Go compiles one test binary per package, so
-  a shard with four packages pays more than one with one. Run 2 shows the
-  cost: the setup-aware plan moved Go packages together, and that shard ran
-  13.9s against an estimate of 12.9s. File-level setup outside test cases (loading
-  the file, `before(:all)` hooks, Vitest module transforms) counts as boot,
+  a shard with four packages pays more than one with one. Local run 2 shows
+  the cost: the setup-aware plan moved Go packages together, and that shard
+  ran 13.9s against an estimate of 12.9s. File-level setup outside test
+  cases (loading the file, `before(:all)` hooks, Vitest module transforms) counts as boot,
   so it lands in the project's setup rather than in the file's duration.
 - **Setup is measured from the first step, not the job's start.** The
   runner's own "Set up job" (about 3s on hosted runners) happens before any
   step can take a timestamp. The shared setup every shard pays (checkout,
   Node, `npm ci`) is recorded in each shard's results but not used for
   planning, since it doesn't depend on what the shard runs.
-- **The hosted setup numbers come from the previous workflow shape.** The
-  setup times in evidence section 4 were measured on GitHub hosted runners
-  in a run of the workflow from before this change, which ran one project
-  per job. The current workflow measures setup itself inside every shard;
-  its first GitHub runs will record setup in the history and show it in the
-  `record` job summary.
-  Their boot is the whole test command's wall time minus JUnit time, so it
-  includes Nx startup once per project, whereas the current workflow
-  measures boot inside each project's `scripts/test.sh`. The hosted what-if
-  therefore slightly overstates per-project setup, mostly for web.
+- **The hosted evidence is two runs.** Hosted runners vary: the same
+  plan's longest shard took 29.4s in one job and 31.4s in another, and
+  shared setup took 12.3s to 23.0s per job. The differences between the
+  strategies in run 2 are larger than that noise, but two runs are not a
+  benchmark.
+- **`make setup-what-if` still plans with the old hosted setup.** Its
+  input, `docs/evidence/hosted-setup.json`, was measured with the workflow
+  from before pull request #1. The README does not use its hosted plans as
+  evidence.
 - **Every shard installs Node and runs `npm ci`.** Nx needs them to run any
   target, so a shard that only runs Go or Rails files still pays for them.
   Ruby and Go are installed only on shards whose plan includes rails or Go
   files.
-- **The shards in the evidence ran on one laptop.** They ran at the same time
+- **The shards in the local evidence ran on one laptop.** They ran at the same time
   as separate processes, which is close to separate runners for sleep-based
   tests, but not the same as CI machines with their own setup time. The
   laptop has every toolchain installed, so its setup models a self-hosted
